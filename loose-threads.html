@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loose threads</title>
+<meta name="claude:search" content="A phone puzzle game about joining pairs of matching buttons with colored thread on a dark board. Lines can't cross and there is only one way to connect them all. Boards are made on demand with random sizes, square or triangle grids, gaps, split boards, wormholes that carry a line across the board and colors that mix where lines meet. Similar to Flow Free, Numberlink and other connect-the-pairs puzzles.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f4f6b">
+<style>
+@font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
+@font-face{font-family:Nunito;font-weight:600;src:url(nunito-600.woff2)}
+@font-face{font-family:Nunito;font-weight:800;src:url(nunito-800.woff2)}
+:root{color-scheme:dark;--bg:#0c0e12;--lift:#232a35;--cream:#eef2f7;--ink:#12151b;--sun:#ffd34f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#1f4f6b,#12202c 62%,var(--bg)) no-repeat var(--bg);color:var(--cream);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:600px;min-height:100%;margin:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;color:var(--cream);background:var(--lift);border:0;border-radius:12px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between}
+.home{display:inline-grid;place-items:center;width:40px;height:40px;margin:-4px 8px -4px -6px;border-radius:12px;background:var(--lift);color:inherit;vertical-align:middle}.home:focus-visible{outline:3px solid var(--sun)}
+h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
+#time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+</style>
+<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Loose threads</h1><span id="time" aria-label="Time">0:00</span></header>
+<style>
+#frame{position:relative;height:calc(100dvh - 284px);min-height:330px;max-height:660px}
+#board:focus:not(:focus-visible){outline:0}#board{display:block;outline:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:800;font-size:18px}
+#wait[hidden]{display:none}
+#wait i{display:block;width:150px;margin:14px auto 0;border-top:4px dashed #6fc3ea;animation:sew .5s linear infinite}
+@keyframes sew{to{transform:translateX(14px)}}
+.turn{transform-box:fill-box;transform-origin:center;animation:turn 9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.exit{transform-box:fill-box;transform-origin:center;animation:exit .9s ease-in-out infinite alternate}
+@keyframes exit{from{transform:scale(.8)}to{transform:scale(1.2)}}
+.won{transform-box:fill-box;transform-origin:center}
+.party .won{animation:won .9s cubic-bezier(.3,1.4,.5,1) both}@keyframes won{45%{transform:scale(1.75) rotate(200deg)}to{transform:rotate(360deg)}}
+.spark{stroke-dasharray:.16 1.2;stroke-dashoffset:.16;animation:spark .95s ease-in both}@keyframes spark{to{stroke-dashoffset:-1.05}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#yay{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;z-index:3;background:radial-gradient(closest-side,#0c0e12d9 35%,#0c0e1200);animation:yay 2.9s both}
+#yay[hidden]{display:none}
+#yay b{font:700 68px/1 Grandstander,Nunito,sans-serif;color:var(--sun);animation:yayin .55s cubic-bezier(.2,1.8,.4,1) both}
+#yay span{font-size:26px;font-weight:800;margin-top:6px}
+@keyframes yay{0%{opacity:0}8%,82%{opacity:1}to{opacity:0}}
+@keyframes yayin{from{transform:scale(.2) rotate(-14deg)}to{transform:rotate(-4deg)}}
+</style>
+<div id="frame"><svg id="board" tabindex="0" role="application" aria-label="Puzzle board. Arrow keys move, Space picks up or drops a line."></svg><div id="wait" hidden><span>Threading a new puzzle</span><i></i></div><div id="yay" aria-hidden="true" hidden><b>Solved!</b><span id="yaytime"></span></div></div><canvas id="fx" hidden></canvas>
+<style>
+#say{min-height:64px;display:flex;align-items:center;gap:12px}
+#msg{margin:0;flex:1;font-size:15px}
+#act{background:var(--sun);color:var(--ink);flex:none}#act[hidden]{display:none}
+#tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#new{grid-column:1/-1;background:var(--cream);color:var(--ink);min-height:48px;font-size:18px}
+#stat{margin:0;font-size:14px;text-align:center}
+</style>
+<div id="say"><p id="msg" role="status"></p><button id="act" hidden></button></div>
+<div id="tools"><button id="undo">Undo</button><button id="clear">Start over</button><button id="hint">Hint</button><button id="new">New puzzle</button></div>
+<p id="stat"></p>
+</main>
+<script id="engine">
+function engine(){
+  const rnd=n=>Math.random()*n|0,pick=a=>a[rnd(a.length)];
+
+  // A board: xy positions, edges [u,v], ends of the wormhole (or null).
+  // The only rule for the player is to connect the pairs. Boards are built so that there is
+  // exactly one way to do it, and that way happens to pass through every dot.
+  function shape({tri,worm,split,mix}){
+    const W=6+rnd(2),H=8+rnd(2);
+    const cells=[];for(let r=0;r<H;r++)for(let c=0;c<W;c++)cells.push([r,c]);
+    const cut=split?2+rnd(H-4):-1;
+    for(let h=rnd(1+Math.round(W*H*.13));h>0;h--)cells.splice(rnd(cells.length),1);
+    const id=new Map(cells.map(([r,c],i)=>[r*20+c,i])),edges=[];
+    cells.forEach(([r,c],i)=>{
+      const to=[[r,c+1]];
+      if(r!==cut)if(tri)to.push(...(r%2?[[r+1,c],[r+1,c+1]]:[[r+1,c-1],[r+1,c]]));else to.push([r+1,c]);
+      for(const[a,b]of to)if(b>=0&&b<W&&id.has(a*20+b))edges.push([i,id.get(a*20+b)]);
+    });
+    const xy=cells.map(([r,c])=>[c+(tri&&r%2?.5:0),r*(tri?.866:1)+(cut>=0&&r>cut?.55:0)]);
+    const n=cells.length,deg=new Array(n).fill(0);for(const[u,v]of edges){deg[u]++;deg[v]++}
+    if(deg.some(d=>d<2))return null;
+    let hole=null;
+    if(worm)for(let t=0;t<60&&!hole;t++){
+      const a=rnd(n),b=rnd(n),far=Math.hypot(xy[a][0]-xy[b][0],xy[a][1]-xy[b][1])>2.9;
+      if(far&&(cut<0||(cells[a][0]<=cut)!==(cells[b][0]<=cut)))hole=[a,b];
+    }
+    if(worm&&!hole)return null;
+    let j=-1;if(mix){const ok=[...deg.keys()].filter(v=>deg[v]>(tri?3:2)&&!hole?.includes(v));if(!ok.length)return null;j=pick(ok)}
+    if(hole)edges.push(hole.slice());
+    const g=graph(n,edges),seen=new Set([0]),q=[0];
+    while(q.length)for(const[v]of g[q.pop()])if(!seen.has(v)){seen.add(v);q.push(v)}
+    return seen.size<n?null:{n,xy,edges,hole,tri,split:cut>=0,j};
+  }
+  // Three lines end at the mixing button j. For the solver it becomes three separate dots:
+  // j, n and n+1, each the end of one line and each with j's connections.
+  function expand(b){
+    if(!(b.j>=0))return b;
+    const edges=b.hole?b.edges.slice(0,-1):b.edges.slice();
+    for(const[u,v]of edges.slice())if(u===b.j||v===b.j){const w=u===b.j?v:u;edges.push([w,b.n],[w,b.n+1])}
+    if(b.hole)edges.push(b.hole);
+    return{n:b.n+2,edges,hole:b.hole,tips:[b.j,b.n,b.n+1]};
+  }
+  function graph(n,edges){const g=Array.from({length:n},()=>[]);edges.forEach(([u,v],e)=>{g[u].push([v,e]);g[v].push([u,e])});return g}
+
+  // Random set of k lines that together use every dot, shuffled until few of them pass beside
+  // themselves (such a line could be shortened, which would give the board a second answer).
+  function cover(b,k,min,max){
+    const{n,edges,hole,tips=[]}=b,tip=v=>tips.includes(v),g=graph(n,edges),we=hole?edges.length-1:-1;
+    let link=Array.from({length:n},()=>[]);
+    const tie=(u,v,e)=>{link[u]=[...link[u],[v,e]];link[v]=[...link[v],[u,e]]};
+    const cutE=e=>{for(const x of edges[e])link[x]=link[x].filter(l=>l[1]!==e)};
+    if(hole)tie(hole[0],hole[1],we);
+    const walk=s=>{const p=[s];let prev=-1,c=s;for(;;){const nx=link[c][0]&&link[c][0][1]!==prev?link[c][0]:link[c][1];if(!nx)return p;prev=nx[1];c=nx[0];p.push(c)}};
+    const line=new Int16Array(n),spot=new Int16Array(n);
+    const cost=()=>{
+      let bad=0,id=0;const ps=[];line.fill(-1);
+      for(let v=0;v<n;v++)if(link[v].length<2&&line[v]<0){const p=walk(v);p.forEach((x,i)=>{line[x]=id;spot[x]=i});id++;ps.push(p);
+        if(p.length<min)bad+=min-p.length;const a=p[0],z=p[p.length-1];if(tip(a)&&tip(z)&&p.length>1)bad+=3;if(hole)for(const h of hole)if(h===a||h===z)bad+=2}
+      let twist=0;for(const[u,v]of edges)if(line[u]===line[v]&&Math.abs(spot[u]-spot[v])>1)twist++;
+      return{bad,twist,c:bad*2+twist,ps};
+    };
+    let count=n-(hole?1:0),now=null,best=null,few=max+1;
+    const STEPS=9000;
+    for(let t=0;t<STEPS;t++){
+      const e=rnd(n);if(link[e].length>1||tip(e)&&link[e].length)continue;
+      const opts=g[e].filter(x=>!link[e].some(l=>l[1]===x[1]));if(!opts.length)continue;
+      const[v,ed]=pick(opts),keep=link.slice(),was=count,mine=walk(e),at=mine.indexOf(v);
+      if(at>=0){
+        if(link[v].length<2||tip(e)&&tip(v))continue;
+        const back=link[v].find(l=>l[0]===mine[at-1]);if(back[1]===we)continue;
+        cutE(back[1]);tie(e,v,ed);
+      }else if(link[v].length<2&&!(tip(v)&&link[v].length)){if(count<=k)continue;tie(e,v,ed);count--}
+      else if(tip(v)){cutE(link[v][0][1]);tie(e,v,ed)}
+      else{const l=pick(link[v]);if(l[1]===we)continue;cutE(l[1]);tie(e,v,ed)}
+      if(count>k)continue;
+      const c=cost(),heat=1.6*(1-t/STEPS)+.12;
+      if(now&&c.c>now.c&&Math.random()>Math.exp((now.c-c.c)/heat)){link=keep;count=was;continue}
+      now=c;if(!c.bad&&c.twist<few){few=c.twist;best=c.ps;if(!few)break}
+    }
+    return best;
+  }
+
+  // Solver. Line state: st[e] 1 used, -1 ruled out, 0 open; deg = lines at a dot;
+  // mate = other end of the piece a dot belongs to. Dots may stay empty.
+  const hue=(s,x,y)=>s.col[x]>=0?s.col[x]:s.col[y],copy=s=>({st:s.st.slice(),deg:s.deg.slice(),mate:s.mate.slice(),col:s.col});
+  function fresh(b,T){const s={st:new Int8Array(b.edges.length),deg:new Int8Array(b.n),mate:Int16Array.from({length:b.n},(_,i)=>i),col:new Int8Array(b.n).fill(-1)};T.forEach(([x,y],c)=>{s.col[x]=s.col[y]=c});return s}
+  const cap=(s,v)=>s.col[v]>=0?1:2;
+  function legal(b,s,e){const[u,v]=b.edges[e];if(s.deg[u]>=cap(s,u)||s.deg[v]>=cap(s,v)||s.mate[u]===v)return false;
+    const a=hue(s,u,s.mate[u]),c=hue(s,v,s.mate[v]);return a<0||c<0||a===c}
+  function use(b,s,e){const[u,v]=b.edges[e],a=s.mate[u],c=s.mate[v];s.st[e]=1;s.deg[u]++;s.deg[v]++;s.mate[a]=c;s.mate[c]=a}
+  function push(b,g,s,T){
+    const we=b.hole?b.edges.length-1:-1;
+    for(let again=true;again;){again=false;
+      for(let e=0;e<s.st.length;e++)if(!s.st[e]&&!legal(b,s,e)){s.st[e]=-1;again=true}
+      if(b.hole)for(const h of b.hole){let on=0;for(const x of g[h])if(x[1]!==we&&s.st[x[1]]===1)on++;
+        if(on&&s.st[we]!==1){if(s.st[we]===-1)return false;use(b,s,we);again=true}
+        if(s.st[we]===-1)for(const x of g[h])if(!s.st[x[1]]){s.st[x[1]]=-1;again=true}}
+      if(again)continue;
+      for(let v=0;v<b.n;v++){const d=s.deg[v],k=cap(s,v);if(d>=k)continue;let o=0;for(const x of g[v])if(!s.st[x[1]])o++;
+        if(k===2&&!d){if(o===1){for(const x of g[v])if(!s.st[x[1]])s.st[x[1]]=-1;again=true}continue}
+        if(!o)return false;
+        if(o===1){const e=g[v].find(x=>!s.st[x[1]])[1];if(!legal(b,s,e))return false;use(b,s,e);again=true}}
+    }
+    // each unfinished pair must still have a way to meet
+    for(const[x,y]of T){const a=s.mate[x],z=s.mate[y];if(a===y)continue;const seen=new Uint8Array(b.n),q=[a];seen[a]=1;let ok=false;
+      while(q.length&&!ok){const v=q.pop();for(const[w,e]of g[v])if(!seen[w]&&s.st[e]!==-1){if(w===z||s.mate[w]===z&&s.deg[w]){ok=true;break}if(s.col[w]>=0)continue;seen[w]=1;q.push(w)}}
+      if(!ok)return false}
+    return true;
+  }
+  const done=(s,T)=>T.every(([x,y])=>s.mate[x]===y);
+  function other(b,T,sol,left=4000){const g=graph(b.n,b.edges);
+    const go=s=>{if(!push(b,g,s,T))return null;
+      if(done(s,T)){return sol&&s.st.every((x,e)=>(x===1)===!!sol[e])?null:s.st}
+      if(--left<0)return undefined;let best=-1,bs=99;
+      for(const t of T)for(const x of t){if(s.mate[t[0]]===t[1])continue;const v=s.mate[x];let o=0;for(const q of g[v])if(!s.st[q[1]])o++;if(o&&o<bs){bs=o;best=v}}
+      const e=g[best].filter(x=>!s.st[x[1]]).sort((p,q)=>sol?sol[p[1]]-sol[q[1]]:0)[0][1],a=copy(s);use(b,a,e);const r=go(a);if(r!==null)return r;s.st[e]=-1;return go(s)};
+    return go(fresh(b,T))}
+  function grade(b,T){const g=graph(b.n,b.edges),s=fresh(b,T);let looks=0;if(!push(b,g,s,T))return null;
+    while(!done(s,T)){let hit=false;for(let e=0;e<s.st.length&&!hit;e++)if(!s.st[e]){
+        const on=copy(s);use(b,on,e);if(!push(b,g,on,T)){s.st[e]=-1;hit=true;break}
+        const off=copy(s);off.st[e]=-1;if(!push(b,g,off,T)){use(b,s,e);hit=true}}
+      if(!hit)return 99;looks++;if(!push(b,g,s,T))return null}return looks}
+  // Next logical step from the lines drawn so far, for hints
+  function nudge(b,T,used){
+    const g=graph(b.n,b.edges),s=fresh(b,T);
+    for(const e of used)if(!s.st[e]&&legal(b,s,e))use(b,s,e);
+    for(let e=0;e<s.st.length;e++)if(!s.st[e]&&!legal(b,s,e))s.st[e]=-1;
+    const ends=[];T.forEach(([x,y],c)=>{if(s.mate[x]!==y)ends.push([s.mate[x],c],[s.mate[y],c])});
+    const open=v=>g[v].filter(x=>!s.st[x[1]]).map(x=>x[1]);
+    for(const[v,c]of ends){const o=open(v);if(o.length===1)return{type:'only',v,c,edges:o}}
+    for(const[v,c]of ends)for(const e of open(v)){const t=copy(s);use(b,t,e);if(!push(b,g,t,T))return{type:'bad',v,c,edges:[e]}}
+    return null;
+  }
+
+  // Every board has a twist (wormhole, color mixing or both) and must need long "if this, then that" chains.
+  function make(ms=6000){
+    const t0=Date.now();let best=null,tries=0;
+    const roll=Math.random(),worm=roll<.7,mix=roll>.4,kind={tri:Math.random()<.5,worm,mix,split:worm&&Math.random()<.35};
+    while(Date.now()-t0<ms||!best){
+      tries++;
+      const b=shape(kind);if(!b)continue;
+      const k=Math.min(9,Math.round(b.n/(6+Math.random()*1.8))+(mix?1:0));
+      const total=b.edges.length,limit=Math.round(total*.1);
+      let ps=cover(expand(b),k,4,limit);if(!ps)continue;
+      const tips=mix?[b.j,b.n,b.n+1]:[];
+      ps=ps.map(p=>tips.includes(p[0])?p.reverse():p); // mixing lines end at the mixing button
+      const terms=ps.map(p=>[p[0],p.at(-1)]),key=(u,v)=>u<v?u*99+v:v*99+u,flat=v=>v>=b.n?b.j:v;
+      if(b.edges.some(([u,v])=>terms.some(([x,y])=>key(u,v)===key(flat(x),flat(y)))))continue;
+      const on=new Set(ps.flatMap(p=>p.slice(1).map((v,i)=>key(v,p[i])))),real=new Set(ps.flatMap(p=>p.slice(1).map((v,i)=>key(flat(v),flat(p[i])))));
+      const alt=()=>{const x=expand(b),sol=x.edges.map(([u,v])=>on.has(key(u,v))?1:0);return[x,other(x,terms,sol,600)]};
+      const gone=[];let ok=false;
+      // A line that passes beside itself could be shortened: drop the connection that allows it.
+      const line=ps.map(p=>new Set(p.map(flat)));
+      b.edges=b.edges.filter((e,i)=>{if(b.hole&&i===b.edges.length-1||real.has(key(...e))||!line.some(l=>l.has(e[0])&&l.has(e[1])))return true;gone.push(e);return false});
+      // Another solution uses connections ours doesn't: remove them until only ours is left.
+      for(;;){
+        const[x,a]=alt();if(a===null){ok=true;break}
+        if(a===undefined||gone.length>=limit)break;
+        const bad=new Set;a.forEach((q,e)=>{const h=key(...x.edges[e].map(flat));if(q===1&&!real.has(h))bad.add(h)});
+        if(!bad.size)break; // same connections, colors swapped
+        const h=pick([...bad]),e=b.edges.findIndex(([u,v])=>key(u,v)===h);gone.push(b.edges[e]);b.edges.splice(e,1);
+      }
+      if(!ok)continue;
+      for(const e of gone){b.edges.unshift(e);if(alt()[1]!==null)b.edges.shift()} // put back what turns out not to matter
+      const looks=grade(expand(b),terms);if(looks===null)continue;
+      const r={...b,paths:ps.map(p=>p.map(flat)),mix:mix?tips.map(t=>ps.findIndex(p=>p.at(-1)===t)):null,looks,tries,gone:total-b.edges.length,ms:Date.now()-t0};
+      if(looks>=(b.tri?24:12))return r;
+      if(!best||looks>best.looks)best=r;
+    }
+    return best;
+  }
+  return{make,other,grade,nudge,expand};
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),E=engine(),KEY='loose-threads-1';
+// Two colors that meet at a button of the color they make: [one, two, result], as numbers in BTN
+const MIX=[[0,1,4],[2,1,3],[0,2,5]];
+/* Buttons: name, color, outline (drawn inside a circle of radius 36) */
+const BTN=[
+['red circle','#ff5563','M34 0A34 34 0 1 1 -34 0A34 34 0 1 1 34 0Z'],
+['blue square','#4f86ff','M-24 -31H24Q31 -31 31 -24V24Q31 31 24 31H-24Q-31 31 -31 24V-24Q-31 -31 -24 -31Z'],
+['yellow star','#ffd53d','M0 -39L11 -14L38 -12L17 6L24 33L0 18L-24 33L-17 6L-38 -12L-11 -14Z'],
+['green flower','#2fce6e','M0 -20A17 17 0 1 1 19 -6A17 17 0 1 1 12 16A17 17 0 1 1 -12 16A17 17 0 1 1 -19 -6A17 17 0 1 1 0 -20Z'],
+['purple hexagon','#ae74ff','M0 -37L32 -18.5V18.5L0 37L-32 18.5V-18.5Z'],
+['orange diamond','#ff9233','M0 -41L38 0L0 41L-38 0Z'],
+['pink heart','#ff7cc8','M0 34C-50 0 -34 -34 -14 -31Q-4 -30 0 -19Q4 -30 14 -31C34 -34 50 0 0 34Z'],
+['cyan triangle','#35d6e8','M0 -36L39 30H-39Z'],
+['white oval','#dfe6ee','M38 0A38 24 0 1 1 -38 0A38 24 0 1 1 38 0Z']];
+let S={game:null,stat:null},hl=null,act=null,cur=-1,X=null;
+const G=()=>S.game,save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const clock=s=>(s/60|0)+':'+String(s%60).padStart(2,'0'),copy=o=>JSON.parse(JSON.stringify(o));
+const nm=(g,c)=>BTN[g.dye[c]][0];
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+const rules=g=>'Join each pair. Lines can\'t cross.'+(g?.mix?` ${cap(nm(g,g.mix[0]))} and ${nm(g,g.mix[1])} meet at the ringed ${nm(g,g.mix[2])}.`:'')+(g?.b.hole?' Go into one wormhole, come out of the other.':'');
+
+/* Puzzle supply: a worker keeps the next one ready */
+let W=null,ready=null,busy=false,want=false;
+try{W=new Worker(URL.createObjectURL(new Blob([engine+';const E=engine();onmessage=()=>postMessage(E.make(9000))'],{type:'text/javascript'})));
+  W.onmessage=e=>got(e.data);W.onerror=()=>{W=null;if(busy){busy=false;if(want)order()}}}catch{W=null}
+function order(){if(busy||ready)return;busy=true;if(W)W.postMessage(0);else setTimeout(()=>got(E.make(3000)),60)}
+function got(p){busy=false;if(want){want=false;deal(p)}else ready=p}
+function deal(p){
+  const mix=p.mix?.slice().sort(()=>Math.random()-.5),trio=MIX[Math.random()*3|0],dye=new Array(p.paths.length);
+  mix?.forEach((c,i)=>dye[c]=trio[i]);
+  const rest=BTN.map((_,i)=>[Math.random(),i]).filter(a=>!mix||!trio.includes(a[1])).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  for(let c=0;c<dye.length;c++)dye[c]??=rest.pop();
+  S.game={b:{n:p.n,xy:p.xy,edges:p.edges,hole:p.hole,j:p.j},mix,sol:p.paths,dye,draw:p.paths.map(()=>[[],[]]),hist:[],secs:0,hints:0,won:0};
+  save();show();if(W)order();
+}
+function fetchNew(){if(ready){const p=ready;ready=null;deal(p)}else{want=true;S.game=null;show();order()}}
+
+/* X: lookups for the board on screen */
+function index(g){
+  const b=g.b,near=b.xy.map(()=>new Set),term=new Map,x=b.xy.map(p=>p[0]),y=b.xy.map(p=>p[1]);
+  b.edges.forEach(([u,v],e)=>{if(!b.hole||e<b.edges.length-1){near[u].add(v);near[v].add(u)}});
+  g.sol.forEach((p,c)=>{term.set(p[0],[c,0]);if(!g.mix||!g.mix.slice(0,2).includes(c))term.set(p.at(-1),[c,1])});
+  const pad=.52,x0=Math.min(...x)-pad,y0=Math.min(...y)-pad,w=Math.max(...x)+pad-x0,h=Math.max(...y)+pad-y0;
+  X={near,term,joint:(v,c)=>!!g.mix&&v===b.j&&g.mix.includes(c),mate:v=>b.hole?v===b.hole[0]?b.hole[1]:v===b.hole[1]?b.hole[0]:-1:-1,at:v=>[(b.xy[v][0]-x0)*100,(b.xy[v][1]-y0)*100]};
+  $('board').setAttribute('viewBox',`0 0 ${w*100} ${h*100}`);
+  let s='',d='';
+  b.edges.forEach(([u,v],e)=>{if(b.hole&&e===b.edges.length-1)return;const[a,c]=X.at(u),[f,k]=X.at(v);s+=`M${a} ${c}L${f} ${k}`});
+  for(let v=0;v<b.n;v++){const[a,c]=X.at(v);d+=`<circle cx="${a}" cy="${c}" r="8" fill="#7b8a9c"/>`}
+  $('board').innerHTML=`<path d="${s}" stroke="#55657a" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/>${d}<g id="top"></g>`;
+}
+const whole=(g,c)=>{const p=g.draw[c][0];return p.length>1&&p.at(-1)===g.sol[c].at(-1)};
+function owner(g){const m=new Map;g.draw.forEach((ps,c)=>ps.forEach((p,s)=>p.forEach((v,i)=>m.set(v,[c,s,i]))));return m}
+function paint(){
+  const g=G();if(!g)return;let o='';const own=owner(g),col=c=>BTN[g.dye[c]][1];
+  const seg=(p)=>{let d='',pen=false;p.forEach((v,i)=>{const[x,y]=X.at(v),jump=i&&X.mate(v)===p[i-1];d+=(i&&!jump?'L':'M')+x+' '+y});return d};
+  if(g.b.hole)for(const v of g.b.hole){const[x,y]=X.at(v),c=own.has(v)?col(own.get(v)[0]):'#d8dff0';
+    o+=`<g transform="translate(${x} ${y})"><circle r="42" fill="${c}" opacity=".13"/><g class="turn" fill="none" stroke="${c}" stroke-linecap="round"><circle r="42" fill="none" stroke="none"/><path d="M40 0A40 40 0 0 1 -28 28M-40 0A40 40 0 0 1 28 -28" stroke-width="5"/><path d="M0 29A29 29 0 0 1 -20 -21M0 -29A29 29 0 0 1 20 21" stroke-width="4" opacity=".75"/><path d="M18 0A18 18 0 0 1 -13 13M-18 0A18 18 0 0 1 13 -13" stroke-width="3" opacity=".5"/></g></g>`}
+  g.draw.forEach((ps,c)=>{for(const p of ps)if(p.length>1){const d=seg(p);
+    o+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${col(c)}" stroke-width="34" opacity=".2"/><path d="${d}" stroke="${col(c)}" stroke-width="17"/><path d="${d}" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-dasharray="9 9"/></g>`}});
+  if(act){const p=g.draw[act.c][act.s],v=p.at(-1);if(p.length>1){const[x,y]=X.at(v);o+=`<circle class="exit" cx="${x}" cy="${y}" r="24" fill="${col(act.c)}" stroke="#fff" stroke-width="5"/>`}}
+  if(g.mix){const[x,y]=X.at(g.b.j),[a,b]=g.mix.map(col);o+=`<g transform="translate(${x} ${y})"><g class="turn" fill="none" stroke-width="7" stroke-linecap="round"><path d="M-35 -30A46 46 0 0 1 35 -30" stroke="${a}"/><path d="M35 30A46 46 0 0 1 -35 30" stroke="${b}"/><circle r="46" stroke="none"/></g></g>`}
+  g.sol.forEach((p,c)=>{for(const v of[p[0],p.at(-1)]){if(X.term.get(v)[0]!==c)continue;const[x,y]=X.at(v);
+    o+=`<g transform="translate(${x} ${y})"><g class="${g.won?'won':''}" ${g.won?`style="animation-delay:${c*70}ms"`:''}><path d="${BTN[g.dye[c]][2]}" fill="${col(c)}" stroke="#0c0e12" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><path d="${BTN[g.dye[c]][2]}" transform="scale(.76)" fill="none" stroke="#0c0e12" stroke-opacity=".28" stroke-width="3"/><circle cx="-7" r="4.5" fill="#0c0e12"/><circle cx="7" r="4.5" fill="#0c0e12"/></g></g>`}});
+  if(hl){for(const[u,v]of hl.lines){const[a,b]=X.at(u),[c,d]=X.at(v);o+=`<path d="M${a} ${b}L${c} ${d}" stroke="#fff" stroke-width="9" stroke-dasharray="14 11"/>`}
+    for(const v of hl.dots){const[a,b]=X.at(v);o+=`<circle cx="${a}" cy="${b}" r="46" fill="none" stroke="#fff" stroke-width="6"/>`}}
+  if(cur>=0){const[a,b]=X.at(cur);o+=`<circle cx="${a}" cy="${b}" r="48" fill="none" stroke="#ffd34f" stroke-width="6"/>`}
+  $('top').innerHTML=o;
+  const any=g.draw.some(ps=>ps.some(p=>p.length>1));
+  $('undo').disabled=!g.hist.length||!!g.won;$('clear').disabled=!any;$('hint').disabled=!!g.won;
+}
+function say(t,label,fn){$('msg').textContent=t;$('act').hidden=!label;$('act').textContent=label||'';$('act').onclick=fn||null}
+function stat(){const s=S.stat;$('stat').textContent=s?`${s.n} solved${s.best?`, best without hints ${clock(s.best)}`:''}`:'No puzzles solved yet'}
+const wonText=g=>`Solved in ${clock(g.secs)}${g.hints?` with ${g.hints} hint${g.hints>1?'s':''}`:', no hints'}.`;
+function show(){
+  calm();const g=G();hl=act=null;cur=-1;
+  $('wait').hidden=!!g;$('new').disabled=!g;stat();$('time').textContent=clock(g?g.secs:0);
+  if(g){index(g);paint();say(g.won?wonText(g):rules(g))}
+  else{$('board').innerHTML='';say('Checking that there is only one way to connect it.');for(const i of['undo','clear','hint'])$(i).disabled=true}
+}
+
+/* Winning: sparks run along the lines, then buttons in the board's own colors burst out */
+let fest=0,timers=[];
+function calm(){fest++;timers.forEach(clearTimeout);timers=[];$('yay').hidden=$('fx').hidden=true;$('frame').classList.remove('party');document.querySelectorAll('.spark').forEach(e=>e.remove())}
+function party(g){
+  calm();const me=fest,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const after=(ms,f)=>timers.push(setTimeout(f,ms));
+  try{navigator.vibrate?.([25,60,25,60,90])}catch{}
+  $('yaytime').textContent=clock(g.secs);
+  if(still){$('yay').hidden=false;after(2500,calm);return}
+  $('frame').classList.add('party');
+  [...document.querySelectorAll('#top [stroke-width="17"]')].forEach((p,i)=>{const e=document.createElementNS('http://www.w3.org/2000/svg','path');
+    for(const[k,v]of Object.entries({class:'spark',d:p.getAttribute('d'),pathLength:1,fill:'none',stroke:'#fff','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round',style:`animation-delay:${i*45}ms`}))e.setAttribute(k,v);
+    $('board').insertBefore(e,$('top').nextSibling)});
+  after(750,()=>{$('yay').hidden=false;burst(g,me)});after(4600,calm);
+}
+function burst(g,me){
+  const cv=$('fx'),c=cv.getContext('2d'),w=innerWidth,h=innerHeight,q=Math.min(devicePixelRatio||1,2),f=$('frame').getBoundingClientRect();
+  cv.hidden=false;cv.width=w*q;cv.height=h*q;
+  const kinds=g.dye.map(i=>[BTN[i][1],new Path2D(BTN[i][2])]),rnd=(a,b)=>a+Math.random()*(b-a),bits=[];
+  const pop=(x,y,n,v,a0,a1)=>{for(let i=0;i<n;i++){const a=rnd(a0,a1),s=v*rnd(.35,1);bits.push({k:kinds[bits.length%kinds.length],x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,z:rnd(.22,.52),r:rnd(0,6),vr:rnd(-7,7),flip:rnd(0,6),vf:rnd(3,9)})}};
+  pop(f.left+f.width/2,f.top+f.height/2,60,h*.95,0,Math.PI*2);
+  timers.push(setTimeout(()=>pop(0,h*.8,35,h*1.5,-1.45,-.75),350),setTimeout(()=>pop(w,h*.8,35,h*1.5,-2.4,-1.7),550));
+  let last=performance.now();
+  const tick=t=>{if(me!==fest)return;const d=Math.min(.04,(t-last)/1000);last=t;
+    c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,w,h);
+    for(const b of bits){b.vx*=1-1.1*d;b.vy=b.vy*(1-1.1*d)+h*1.15*d;b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d;b.flip+=b.vf*d;if(b.y>h+40)continue;
+      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(b.z*(.25+.75*Math.abs(Math.cos(b.flip))),b.z);c.fillStyle=b.k[0];c.fill(b.k[1]);c.fillStyle='#0c0e12';c.beginPath();c.arc(-8,0,5,0,7);c.arc(8,0,5,0,7);c.fill();c.restore()}
+    requestAnimationFrame(tick)};
+  requestAnimationFrame(tick);
+}
+
+/* Drawing lines. draw[c] holds one piece from each button; a finished line is all in draw[c][0]. */
+// A piece may not stop halfway through the wormhole
+const tidy=p=>{while(p.length&&X.mate(p.at(-1))>=0&&p.at(-2)!==X.mate(p.at(-1)))p.pop();return p};
+function cutAt(g,c,s,i){ // remove dot i from a line, keeping what hangs on each button
+  const p=g.draw[c][s],full=whole(g,c);
+  g.draw[c][s]=tidy(p.slice(0,i));if(full)g.draw[c][1]=tidy(p.slice(i+1).reverse());
+}
+function grab(g,v){
+  const t=X.term.get(v);
+  if(t){const[c,s]=t;if(whole(g,c))g.draw[c]=[[],[]];g.draw[c][s]=[v];return{c,s}}
+  const o=owner(g).get(v);if(!o)return null;
+  const[c,s,i]=o;let p=g.draw[c][s].slice(0,i+1);if(X.mate(v)>=0&&p.at(-2)!==X.mate(v))p.push(X.mate(v));
+  g.draw[c][s]=p;return{c,s};
+}
+function extend(g,v,deep){
+  const{c,s}=act,p=g.draw[c][s],head=p.at(-1);if(v===head)return;
+  const back=p.indexOf(v);
+  if(back>=0){if(X.mate(v)===head)return;let q=p.slice(0,back+1);if(X.mate(v)>=0&&q.at(-2)!==X.mate(v))q.push(X.mate(v));g.draw[c][s]=q;return}
+  if(!X.near[head].has(v)){ // finger skipped a dot: fill in a free one between
+    if(deep)return;const own=owner(g),m=[...X.near[head]].filter(m=>X.near[m].has(v)&&!own.has(m)&&!X.term.has(m)&&X.mate(m)<0);
+    if(m.length===1){extend(g,m[0],1);extend(g,v,1)}return;
+  }
+  const joint=X.joint(v,c),t=joint||X.term.get(v);if(t&&!joint&&t[0]!==c)return;
+  const mine=joint?g.draw[c][1-s].indexOf(v):-1,o=joint?mine<0?null:[c,1-s,mine]:owner(g).get(v);
+  if(o&&o[0]===c){const r=g.draw[c][1-s]=tidy(g.draw[c][1-s].slice(0,o[2]+1));if(r.at(-1)===v)return join(g,c,s,r)}
+  else if(t)return join(g,c,s,[v]);
+  else if(o)cutAt(g,...o);
+  p.push(v);if(X.mate(v)>=0)p.push(X.mate(v));
+}
+function join(g,c,s,r){const l=[...g.draw[c][s],...r.slice().reverse()];g.draw[c]=[s?l.reverse():l,[]];act=null;try{navigator.vibrate?.(12)}catch{}}
+function commit(g,was){
+  g.draw.forEach(ps=>ps.forEach((p,s)=>{if(p.length===1)ps[s]=[]}));
+  if(JSON.stringify(g.draw)===JSON.stringify(was)){paint();return}
+  g.hist.push(was);if(g.hist.length>60)g.hist.shift();check(g);
+}
+function check(g){
+  hl=null;
+  if(g.sol.every((_,c)=>whole(g,c))){
+    g.won=1;const s=S.stat??={n:0,best:0};s.n++;const rec=!g.hints&&(!s.best||g.secs<s.best);if(rec)s.best=g.secs;
+    say(wonText(g)+(rec&&s.n>1?' Your best yet.':''));stat();
+  }else say(rules(g));
+  save();paint();if(g.won)party(g);
+}
+const B=$('board');let last=null,was=null;
+function spot(e){const m=B.getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]}
+function hit([x,y],r){let best=-1,bd=r;for(let v=0;v<G().b.n;v++){const[a,b]=X.at(v),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=v}}return best}
+B.onpointerdown=e=>{const g=G();if(!g||g.won||last)return;cur=-1;const q=spot(e),v=hit(q,60);if(v<0)return;
+  was=copy(g.draw);act=grab(g,v);if(!act){was=null;return}
+  hl=null;try{B.setPointerCapture(e.pointerId)}catch{}last={id:e.pointerId,q};paint()};
+B.onpointermove=e=>{if(!last||e.pointerId!==last.id)return;const g=G(),q=spot(e),n=Math.ceil(Math.hypot(q[0]-last.q[0],q[1]-last.q[1])/18);
+  for(let i=1;i<=n&&act;i++){const v=hit([last.q[0]+(q[0]-last.q[0])*i/n,last.q[1]+(q[1]-last.q[1])*i/n],40);if(v>=0)extend(g,v)}
+  last.q=q;paint()};
+const drop=e=>{if(!last||e.pointerId!==last.id)return;last=act=null;commit(G(),was);was=null};
+B.onpointerup=drop;B.onpointercancel=drop;
+B.onkeydown=e=>{const g=G();if(!g||g.won||last)return;const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();if(cur<0)cur=g.sol[0][0];else{let best=-1,bs=1e9;const[x,y]=X.at(cur);
+      for(let v=0;v<g.b.n;v++){const[a,b]=X.at(v),f=(a-x)*d[0]+(b-y)*d[1],side=Math.abs((a-x)*d[1]+(b-y)*d[0]);if(f>20&&f+side*1.5<bs){bs=f+side*1.5;best=v}}
+      if(best>=0){cur=best;if(act){extend(g,cur);if(act)cur=g.draw[act.c][act.s].at(-1);else{commit(g,was);was=null}}}}paint()}
+  else if((e.key===' '||e.key==='Enter')&&cur>=0){e.preventDefault();if(act){act=null;commit(g,was);was=null}else{was=copy(g.draw);act=grab(g,cur);if(act)cur=g.draw[act.c][act.s].at(-1);paint()}}};
+$('undo').onclick=()=>{const g=G();if(g?.hist.length&&!g.won&&!act){g.draw=g.hist.pop();check(g)}};
+$('clear').onclick=()=>{const g=G();if(!g||act)return;const none=g.sol.map(()=>[[],[]]);if(g.won){Object.assign(g,{won:0,secs:0,hints:0,hist:[],draw:none});save();show()}else{const w=g.draw;g.draw=none;commit(g,w)}};
+$('new').onclick=()=>{const g=G();if(!g||act)return;hl=null;paint();
+  if(!g.won&&g.draw.some(ps=>ps.some(p=>p.length)))say("You haven't finished this one. A new puzzle replaces it.",'Replace it',fetchNew);else fetchNew()};
+
+$('hint').onclick=()=>{
+  const g=G();if(!g||g.won||act)return;g.hints++;save();cur=-1;
+  // How much of each piece follows the solution
+  const good=g.draw.map((ps,c)=>ps.map((p,s)=>{const q=s?g.sol[c].slice().reverse():g.sol[c];let i=0;while(i<p.length&&p[i]===q[i])i++;return i}));
+  const bad=[];g.draw.forEach((ps,c)=>ps.forEach((p,s)=>{if(good[c][s]<p.length)bad.push([c,s])}));
+  if(bad.length){const lines=[];for(const[c,s]of bad){const p=g.draw[c][s];for(let i=Math.max(1,good[c][s]);i<p.length;i++)if(X.mate(p[i])!==p[i-1])lines.push([p[i-1],p[i]])}
+    hl={lines,dots:[]};paint();
+    return say(bad.length>1?'The marked parts of these lines are wrong.':`The marked part of the ${BTN[g.dye[bad[0][0]]][0]} line is wrong.`,'Remove',()=>{const w=copy(g.draw);
+      for(const[c,s]of bad){const p=g.draw[c][s],n=whole(g,c);let e=0;const r=g.sol[c].slice().reverse(),t=p.slice().reverse();while(n&&t[e]===r[e])e++;
+        g.draw[c][s]=tidy(p.slice(0,good[c][s]));if(n)g.draw[c][1]=tidy(t.slice(0,e))}commit(g,w)})}
+  const Z=E.expand(g.b),tip=c=>g.mix?.includes(c)?Z.tips[g.mix.indexOf(c)]:g.sol[c].at(-1),real=v=>v>=g.b.n?g.b.j:v;
+  const id=new Map(Z.edges.map(([u,v],e)=>[Math.min(u,v)*99+Math.max(u,v),e])),used=[];
+  g.draw.forEach((ps,c)=>{for(const q of ps){const p=q.map(v=>g.mix&&v===g.b.j?tip(c):v);p.forEach((v,i)=>{if(i&&X.mate(v)!==p[i-1])used.push(id.get(Math.min(v,p[i-1])*99+Math.max(v,p[i-1])))})}});
+  const f=E.nudge(Z,g.sol.map((p,c)=>[p[0],tip(c)]),used);
+  const give=()=>{const c=g.sol.map((p,c)=>[whole(g,c)?1e9:p.length,c]).sort((a,b)=>a[0]-b[0])[0][1],w=copy(g.draw);g.draw[c]=[g.sol[c].slice(),[]];commit(g,w)};
+  if(f){hl={lines:f.edges.map(e=>Z.edges[e].map(real)),dots:[real(f.v)]};const n=nm(g,f.c);
+    say(f.type==='only'?`From the circled spot, the ${n} line can go only one way.`:`If the ${n} line goes the dashed way, another pair can't connect.`,'Draw a line',give)}
+  else{hl=null;say('Nothing is certain from here yet. Follow one line and see which pair it blocks.','Draw a line',give)}
+  paint();
+};
+setInterval(()=>{const g=G();if(!g||g.won||document.hidden)return;g.secs++;$('time').textContent=clock(g.secs);if(g.secs%5===0&&!act)save()},1000);
+document.addEventListener('visibilitychange',()=>document.hidden&&!act&&save());
+const start=d=>{let o=d&&('game'in d||d.slots)?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o?.slots){ // saved by the two-level version
+    const t=Object.values(o.stats),best=t.map(x=>x.best).filter(Boolean);o={game:o.slots[1]||o.slots[0]||null,stat:t.length?{n:t.reduce((a,x)=>a+x.n,0),best:best.length?Math.min(...best):0}:null}}
+  if(o&&'game'in o)S=o;show();G()?W&&order():fetchNew()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script><script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.(); // ask the browser not to clear saved games
+</script>
+</body></html>

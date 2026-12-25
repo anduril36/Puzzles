@@ -2,4 +2,5 @@
 
 Logic puzzles generated on demand. Installs from the browser and works offline.
 
-First game: Star quilt. One star in every row, column and color, and no two stars touch.
+- Star quilt: one star in every row, column and color, and no two stars touch.
+- Loose threads: connect every pair without crossing lines, with wormholes and mixing colors.

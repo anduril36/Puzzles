@@ -1,373 +1,55 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Star quilt</title>
-<meta name="claude:search" content="A phone puzzle game drawn as a patchwork quilt in muted colors on a dark background. The player sews one star into every row, column and color patch, and stars can't touch. It makes a new puzzle on demand, each with a random size from 7x7 to 12x12, at two difficulties, crosses out blocked squares automatically and explains hints. Similar to Star Battle, Queens and other one-star logic grids.">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#4d3566">
+<title>Puzzles</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#33304d">
 <style>
 @font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
 @font-face{font-family:Nunito;font-weight:600;src:url(nunito-600.woff2)}
 @font-face{font-family:Nunito;font-weight:800;src:url(nunito-800.woff2)}
-:root{color-scheme:dark;--bg:#0e0d11;--deep:#050506;--lift:#2a2632;--cream:#f1edf5;--ink:#15131b;--sun:#ffd34f}
+:root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 60% at 50% 0,#4d3566,#1d1726 62%,var(--bg)) no-repeat var(--bg);color:var(--cream);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-main{max-width:600px;min-height:100%;margin:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
-button{font:800 16px/1 Nunito,system-ui,sans-serif;color:var(--cream);background:var(--lift);border:0;border-radius:12px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
-button:focus-visible,svg:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 60% at 50% 0,#33304d,#191824 62%,#0d0d11) no-repeat #0d0d11;color:#f1edf5;font:600 16px/1.4 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:600px;margin:auto;padding:28px 16px;display:grid;gap:16px}
+h1{font:700 44px/1.05 Grandstander,Nunito,sans-serif;margin:0 0 6px}
+a{display:block;border-radius:20px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:0 6px 0 #050506}
+a:active{transform:translateY(3px);box-shadow:0 3px 0 #050506}
+a:focus-visible{outline:3px solid #ffd34f;outline-offset:3px}
+svg{display:block;width:100%;height:auto}
+div{padding:12px 16px 16px}
+h2{font:700 27px/1.1 Grandstander,Nunito,sans-serif;margin:0 0 2px}
+p{margin:0}.note{font-weight:800;color:#ffd34f}.note::first-letter{text-transform:uppercase}
+#quilt div{background:#3d2b52}#threads div{background:#1c3f55}
 </style></head><body><main>
-<style>
-header{display:flex;align-items:baseline;justify-content:space-between}
-h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
-#size{margin-right:14px;opacity:.75}#info{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
-.pick{display:flex;gap:6px}.pick button{flex:1;padding:0 4px}
-.pick button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
-</style>
-<header><h1>Star quilt</h1><span id="info"><span id="size"></span><span id="time" aria-label="Time">0:00</span></span></header>
-<div class="pick" id="levels" role="group" aria-label="Difficulty"></div>
-<style>
-#frame{position:relative;align-self:center;width:min(100%,max(300px,calc(100dvh - 285px)));aspect-ratio:1;background:#2f2a38;border-radius:14px;padding:6px;box-shadow:0 6px 0 var(--deep)}
-#board{display:block;width:100%;height:100%;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#wait{position:absolute;inset:6px;display:grid;place-content:center;text-align:center;background:#1a1720;color:var(--cream);border-radius:8px;font-weight:800;font-size:18px}
-#wait[hidden]{display:none}
-#wait i{display:block;width:150px;height:0;margin:14px auto 0;border-top:4px dashed #a98bd0;animation:sew .5s linear infinite}
-@keyframes sew{to{transform:translateX(14px)}}
-.star{transform-box:fill-box;transform-origin:center}
-.pop{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(.3)}}
-.nudge{animation:nudge .3s}@keyframes nudge{30%{transform:scale(1.3) rotate(-10deg)}70%{transform:scale(1.15) rotate(8deg)}}
-.won{animation:won .6s ease-in-out both}@keyframes won{40%{transform:scale(1.4) rotate(36deg)}to{transform:rotate(72deg)}}
-</style>
-<div id="frame"><svg id="board" tabindex="0" role="application" aria-label="Puzzle board. Arrow keys move, Space marks a square."></svg><div id="wait" hidden><span>Sewing a new puzzle</span><i></i></div></div>
-<style>
-#say{min-height:68px;margin-top:6px;display:flex;align-items:center;gap:12px}
-#msg{margin:0;flex:1;font-size:15px}
-#act{background:var(--sun);color:var(--ink);flex:none}#act[hidden]{display:none}
-#tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-#new{grid-column:1/-1;background:var(--cream);color:var(--ink);min-height:52px;font-size:18px}
-#stat{margin:0;font-size:14px;text-align:center}
-</style>
-<div id="say"><p id="msg" role="status"></p><button id="act" hidden></button></div>
-<div id="tools"><button id="undo">Undo</button><button id="clear">Start over</button><button id="hint">Hint</button><button id="new">New puzzle</button></div>
-<p id="stat"></p>
+<h1>Puzzles</h1>
+<a id="quilt" href="star-quilt.html"><svg viewBox="0 0 360 120" aria-hidden="true">
+<path fill="#b54a55" d="M0 0h120v60H0z"/><path fill="#2f8f8b" d="M120 0h60v120h-60z"/><path fill="#cfae48" d="M0 60h120v60H0z"/><path fill="#4766b9" d="M180 0h180v60H180z"/><path fill="#47804f" d="M180 60h60v60h-60z"/><path fill="#7b56b3" d="M240 60h120v60H240z"/>
+<path d="M60 0v120M300 0v120" stroke="#15131b" stroke-opacity=".35"/>
+<g fill="none"><path id="s" d="M0 60h120M120 0v120M180 0v120M180 60h180M240 60v60" stroke="#15131b" stroke-width="7"/><path d="M0 60h120M120 0v120M180 0v120M180 60h180M240 60v60" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="7 5"/></g>
+<g fill="#fff" stroke="#15131b" stroke-width="10" stroke-linejoin="round" paint-order="stroke"><path id="t" d="M0-20L5.5-7.6 19-6.2 9 2.9 11.8 16.2 0 9.4-11.8 16.2-9 2.9-19-6.2-5.5-7.6Z" transform="translate(30 30)"/><path d="M0-20L5.5-7.6 19-6.2 9 2.9 11.8 16.2 0 9.4-11.8 16.2-9 2.9-19-6.2-5.5-7.6Z" transform="translate(150 90)"/><path d="M0-20L5.5-7.6 19-6.2 9 2.9 11.8 16.2 0 9.4-11.8 16.2-9 2.9-19-6.2-5.5-7.6Z" transform="translate(270 30)"/></g></svg>
+<div><h2>Star quilt</h2><p>One star in every row, column and color</p><p class="note"></p></div></a>
+<a id="threads" href="loose-threads.html"><svg viewBox="0 0 360 120" aria-hidden="true"><path fill="#12202c" d="M0 0h360v120H0z"/>
+<path d="M30 30h300M30 90h300M30 30v60M90 30v60M150 30v60M210 30v60M270 30v60M330 30v60" stroke="#55657a" stroke-opacity=".6" stroke-width="4"/>
+<g fill="none" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"><path d="M30 90V30h120v60" stroke="#ff7cc8"/><path d="M210 90V30h120" stroke="#35d6e8"/><path d="M270 90h60" stroke="#ffd53d"/></g>
+<g fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2.6" stroke-dasharray="6 6"><path d="M30 90V30h120v60M210 90V30h120M270 90h60"/></g>
+<g stroke="#0c0e12" stroke-width="4" stroke-linejoin="round"><path id="h" fill="#ff7cc8" d="M30 111C-1 90 9 69 21 71Q28 72 30 78 32 72 39 71C51 69 61 90 30 111Z"/><path fill="#ff7cc8" d="M150 111C119 90 129 69 141 71Q148 72 150 78 152 72 159 71C171 69 181 90 150 111Z"/><path fill="#35d6e8" d="M210 68l23 40h-46zM330 8l23 40h-46z"/><circle cx="270" cy="90" r="20" fill="#ffd53d"/><circle cx="330" cy="90" r="20" fill="#ffd53d"/></g>
+<g fill="#0c0e12"><circle cx="26" cy="90" r="2.8"/><circle cx="34" cy="90" r="2.8"/><circle cx="146" cy="90" r="2.8"/><circle cx="154" cy="90" r="2.8"/><circle cx="206" cy="95" r="2.8"/><circle cx="214" cy="95" r="2.8"/><circle cx="326" cy="35" r="2.8"/><circle cx="334" cy="35" r="2.8"/><circle cx="266" cy="90" r="2.8"/><circle cx="274" cy="90" r="2.8"/><circle cx="326" cy="90" r="2.8"/><circle cx="334" cy="90" r="2.8"/></g></svg>
+<div><h2>Loose threads</h2><p>Connect every pair without crossing lines</p><p class="note"></p></div></a>
 </main>
-<script id="engine">
-function engine(){
-  const rnd=n=>Math.random()*n|0;
-  const bits=m=>{let c=0;while(m){m&=m-1;c++}return c};
-
-  // Fill `out` with solutions other than `skip`; stops at the first one found.
-  function other(N,reg,skip){
-    const p=new Array(N);
-    const order=[...Array(N).keys()].sort(()=>Math.random()-.5);
-    let found=null;
-    (function go(r,cols,regs,same){
-      if(found)return;
-      if(r===N){if(!same)found=p.slice();return}
-      for(const c of order){
-        if(cols>>c&1||(r&&Math.abs(p[r-1]-c)<2))continue;
-        const g=reg[r*N+c];if(regs>>g&1)continue;
-        p[r]=c;go(r+1,cols|1<<c,regs|1<<g,same&&skip&&skip[r]===c);
-        if(found)return;
-      }
-    })(0,0,0,!!skip);
-    return found;
-  }
-
-  function sees(N,reg,a,b){
-    if(a===b)return false;
-    const ra=a/N|0,rb=b/N|0,ca=a%N,cb=b%N;
-    return ra===rb||ca===cb||reg[a]===reg[b]||(Math.abs(ra-rb)<2&&Math.abs(ca-cb)<2);
-  }
-
-  // One logical deduction from the current position, easiest first.
-  // open[i] is 1 where a star is still possible; done holds bitmasks of finished units.
-  function step(N,reg,open,done){
-    const U=[[],[],[]]; // rows, columns, regions
-    for(const u of U)for(let i=0;i<N;i++)u.push([]);
-    for(let i=0;i<N*N;i++)if(open[i]){U[0][i/N|0].push(i);U[1][i%N].push(i);U[2][reg[i]].push(i)}
-    const live=t=>[...Array(N).keys()].filter(i=>!(done[t]>>i&1));
-    for(const t of[2,0,1])for(const i of live(t)){
-      if(!U[t][i].length)return{type:'dead',t,i};
-      if(U[t][i].length===1)return{type:'only',level:1,t,i,put:U[t][i][0],why:U[t][i],cut:[]};
-    }
-    const idx=[c=>c/N|0,c=>c%N,c=>reg[c]];
-    // k units of kind a that fit inside k units of kind b
-    const sets=[[2,0],[2,1],[0,2],[1,2]].map(([a,b])=>{
-      const ids=live(a),m=ids.map(i=>U[a][i].reduce((s,c)=>s|1<<idx[b](c),0));
-      return{a,b,ids,m};
-    });
-    const tryK=k=>{
-      for(const{a,b,ids,m}of sets){
-        let hit=null;
-        (function pick(from,chosen,u){
-          if(hit||bits(u)>k)return;
-          if(chosen.length===k){
-            const mine=new Set(chosen),cut=[],why=[];
-            for(let j=0;j<N;j++)if(u>>j&1)for(const c of U[b][j])(mine.has(idx[a](c))?why:cut).push(c);
-            if(cut.length)hit={type:'set',level:k===1?2:k+2,k,a,b,as:chosen.slice(),bs:[...Array(N).keys()].filter(j=>u>>j&1),why,cut};
-            return;
-          }
-          for(let j=from;j<ids.length;j++){chosen.push(ids[j]);pick(j+1,chosen,u|m[j]);chosen.pop();if(hit)return}
-        })(0,[],0);
-        if(hit)return hit;
-      }
-    };
-    let h=tryK(1);if(h)return h;
-    for(const t of[2,0,1])for(const i of live(t)){
-      const u=U[t][i];if(u.length>6)continue;
-      const cut=[];
-      for(let c=0;c<N*N;c++)if(open[c]&&!u.includes(c)&&u.every(d=>sees(N,reg,c,d)))cut.push(c);
-      if(cut.length)return{type:'block',level:3,t,i,why:u,cut};
-    }
-    const max=live(2).length-1;
-    for(let k=2;k<=max&&k<=5;k++){h=tryK(k);if(h)return h}
-    return null;
-  }
-
-  function place(N,reg,open,done,c){
-    done[0]|=1<<(c/N|0);done[1]|=1<<c%N;done[2]|=1<<reg[c];
-    open[c]=0;for(let d=0;d<N*N;d++)if(open[d]&&sees(N,reg,c,d))open[d]=0;
-  }
-
-  // Solve by logic only. Returns null if it would take a guess.
-  function grade(N,reg){
-    const open=new Uint8Array(N*N).fill(1),done=[0,0,0],n=[0,0,0,0,0,0,0,0];let stars=0;
-    while(stars<N){
-      const s=step(N,reg,open,done);
-      if(!s||s.type==='dead')return null;
-      n[s.level]++;
-      if(s.type==='only'){place(N,reg,open,done,s.put);stars++}
-      else for(const c of s.cut)open[c]=0;
-    }
-    return{n,score:n[2]+n[3]*2+n[4]*5+n[5]*9+n[6]*13+n[7]*17};
-  }
-
-  const near=(N,c)=>{const o=[];if(c>=N)o.push(c-N);if(c<N*N-N)o.push(c+N);if(c%N)o.push(c-1);if(c%N<N-1)o.push(c+1);return o};
-  function holds(N,reg,c){ // region of c stays in one piece without c
-    const g=reg[c],all=[];for(let i=0;i<N*N;i++)if(reg[i]===g&&i!==c)all.push(i);
-    if(!all.length)return false;
-    const seen=new Set([all[0]]),q=[all[0]];
-    while(q.length)for(const d of near(N,q.pop()))if(d!==c&&reg[d]===g&&!seen.has(d)){seen.add(d);q.push(d)}
-    return seen.size===all.length;
-  }
-
-  function board(N){
-    let p;
-    do{p=[...Array(N).keys()];for(let i=N-1;i;i--){const j=rnd(i+1);[p[i],p[j]]=[p[j],p[i]]}}
-    while(p.some((c,i)=>i&&Math.abs(c-p[i-1])<2));
-    const reg=new Int8Array(N*N).fill(-1),w=p.map(()=>.15+Math.random()**2);
-    p.forEach((c,r)=>reg[r*N+c]=r);
-    for(let left=N*N-N;left;){
-      const c=rnd(N*N);if(reg[c]>=0)continue;
-      const o=near(N,c).filter(d=>reg[d]>=0);if(!o.length)continue;
-      const g=reg[o[rnd(o.length)]];if(Math.random()>w[g])continue;
-      reg[c]=g;left--;
-    }
-    const isStar=c=>p[c/N|0]===c%N;
-    for(let t=0;t<N*30;t++){
-      const q=other(N,reg,p);
-      if(!q)return{N,reg,sol:p};
-      const cs=q.map((c,r)=>r*N+c).filter(c=>!isStar(c)).sort(()=>Math.random()-.5);
-      let ok=false;
-      for(const c of cs){
-        const gs=near(N,c).map(d=>reg[d]).filter(g=>g!==reg[c]);
-        if(!gs.length||!holds(N,reg,c))continue;
-        reg[c]=gs[rnd(gs.length)];ok=true;break;
-      }
-      if(!ok)return null;
-    }
-    return null;
-  }
-
-  // Hardest single idea a puzzle needs, plus a target effort. level 0 = Hard, 1 = Fiendish.
-  const goal=(N,level)=>level?{deep:3,score:N*3.2}:{deep:1,score:N*1.5};
-  const ones=(N,reg)=>{const n=new Array(N).fill(0);for(const g of reg)n[g]++;return n.filter(x=>x<2).length};
-  const deepOf=g=>g.n[4]+g.n[5]+g.n[6]+g.n[7];
-
-  // Start from a valid board, then move border squares between regions and keep changes
-  // that make it harder. grade() only succeeds when logic alone forces every star,
-  // so whatever survives has exactly one solution.
-  function make(N,level,ms=10000){
-    const t0=Date.now(),want=goal(N,level);let best=null;
-    while(Date.now()-t0<ms||!best){
-      const b=board(N);if(!b)continue;
-      let reg=b.reg,g=grade(N,reg);if(!g)continue;
-      let one=ones(N,reg); // one-square patches give their star away, so grow them
-      for(let t=0,stale=0;stale<N*40;t++,stale++){
-        const deep=deepOf(g);
-        if(!one&&(!best||deep*50+g.score>best.deep*50+best.score))
-          best={N,level,reg:[...reg],sol:b.sol,score:g.score,n:g.n,deep};
-        if(!one&&deep>=want.deep&&g.score>=want.score&&(level||g.score<=want.score*2))
-          return{N,level,reg:[...reg],sol:b.sol,score:g.score,n:g.n,deep,ms:Date.now()-t0};
-        if(best&&Date.now()-t0>ms)break;
-        const c=rnd(N*N);if(b.sol[c/N|0]===c%N)continue;
-        const gs=near(N,c).map(d=>reg[d]).filter(x=>x!==reg[c]);
-        if(!gs.length||!holds(N,reg,c))continue;
-        if(reg.reduce((n,g)=>n+(g===reg[c]),0)<3)continue;
-        const r2=reg.slice();r2[c]=gs[rnd(gs.length)];
-        const g2=grade(N,r2);if(!g2)continue;
-        const one2=ones(N,r2),gain=deepOf(g2)*4+g2.score-deep*4-g.score+(one-one2)*40;
-        if(gain>=0||Math.random()<.04){reg=r2;g=g2;one=one2;if(gain>0)stale=0}
-      }
-    }
-    return best;
-  }
-  return{make,step,grade,other,sees,place,board};
+<script>
+{
+// Show how each game stands, read from its own saved data
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const note=(id,n,going)=>document.querySelector('#'+id+' .note').textContent=[n?n+' solved':'',going?'puzzle in progress':''].filter(Boolean).join(', ');
+const show=()=>{
+  const q=get('star-quilt-1'),t=get('loose-threads-1');
+  if(q)note('quilt',Object.values(q.stats||{}).reduce((a,s)=>a+s.n,0),Object.values(q.slots||{}).some(g=>!g.won&&/[12]/.test(g.marks)));
+  if(t)note('threads',t.stat?.n,t.game&&!t.game.won&&t.game.draw.flat().some(p=>p.length));
+};
+show();addEventListener('pageshow',show);
 }
 </script>
 <script>
-{
-const $=i=>document.getElementById(i),E=engine(),KEY='star-quilt-1';
-const FAB=[['Red','#b54a55'],['Orange','#c9783a'],['Yellow','#cfae48'],['Lime','#97ab45'],['Green','#47804f'],['Teal','#2f8f8b'],['Sky','#80b3d3'],['Blue','#4766b9'],['Purple','#7b56b3'],['Pink','#cb87ad'],['Gray','#8b939d'],['Brown','#775a46']];
-const LV=['Hard','Fiendish'],RULES="One star in every row, column and color. Stars can't touch, even at the corners. Tap once for an X, twice for a star, or drag to cross out several.";
-// slots: one game per level, keyed size-level; at[level] is that game's size
-let S={N:9,level:0,at:{},slots:{},stats:{}},hl=null,cur=-1,fresh=-1,pend=null;
-const key=()=>S.N+'-'+S.level,G=()=>S.slots[key()];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const clock=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
-
-/* Puzzle supply: a worker keeps the next one ready */
-const ready={},busy={},want={};let W=null;
-try{W=new Worker(URL.createObjectURL(new Blob([engine+';const E=engine();onmessage=e=>postMessage({k:e.data,p:E.make(...e.data.split("-").map(Number))})'],{type:'text/javascript'})));
-  W.onmessage=e=>got(e.data.k,e.data.p);
-  W.onerror=()=>{W=null;for(const k in busy){delete busy[k];if(want[k])order(k)}}}catch{W=null}
-// ready, busy and want are keyed by level; the size is drawn at random, never the same twice running
-function order(l){if(busy[l])return;let n;do n=7+Math.floor(Math.random()*6);while(n===S.at[l]);
-  const k=busy[l]=n+'-'+l;if(W)W.postMessage(k);else setTimeout(()=>got(k,E.make(n,+l,3000)),60)}
-function got(k,p){const l=k.split('-')[1];delete busy[l];if(want[l]){delete want[l];deal(l,p)}else ready[l]=p}
-function deal(l,p){
-  delete S.slots[S.at[l]+'-'+l];S.at[l]=p.N;if(+l===S.level)S.N=p.N;
-  S.slots[p.N+'-'+l]={reg:p.reg,sol:p.sol,dye:dye(p),marks:'0'.repeat(p.reg.length),hist:[],secs:0,hints:0,won:0};
-  save();if(+l===S.level)show();
-  if(W)order(l);
-}
-function fetchNew(){const l=S.level;if(ready[l]){const p=ready[l];delete ready[l];deal(l,p)}else{want[l]=1;delete S.slots[key()];show();order(l)}}
-// Choose fabrics so that neighboring patches look as different as possible
-function dye({N,reg}){
-  const rgb=FAB.map(f=>[1,3,5].map(i=>parseInt(f[1].slice(i,i+2),16))),pairs=new Set;
-  reg.forEach((g,i)=>{for(const j of[(i+1)%N?i+1:-1,i+N])if(reg[j]!==undefined&&reg[j]!==g)pairs.add(g*16+reg[j])});
-  let best,bs=-1;
-  for(let t=0;t<400;t++){const a=[...FAB.keys()].map(i=>[Math.random(),i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]).slice(0,N);let m=1e9;
-    for(const p of pairs){const x=rgb[a[p>>4]],y=rgb[a[p&15]];m=Math.min(m,Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]))}
-    if(m>bs){bs=m;best=a}}
-  return best;
-}
-
-/* Drawing: 40 units per square */
-const STAR=(()=>{let d='';for(let i=0;i<10;i++){const r=i%2?6.6:14,a=Math.PI*(i/5-.5);d+=(i?'L':'M')+(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)}return d+'Z'})();
-function drawCloth(g){
-  const N=S.N,Z=N*40;let a='',thin='',seam='';
-  g.reg.forEach((r,i)=>{const x=i%N*40,y=(i/N|0)*40,f=g.dye[r];
-    a+=`<rect x="${x}" y="${y}" width="40.5" height="40.5" fill="${FAB[f][1]}"/><rect x="${x}" y="${y}" width="40.5" height="40.5" fill="url(#p${f%4})"/>`;
-    if(x+40<Z){const d=`M${x+40} ${y}v40`;g.reg[i+1]===r?thin+=d:seam+=d}
-    if(y+40<Z){const d=`M${x} ${y+40}h40`;g.reg[i+N]===r?thin+=d:seam+=d}});
-  $('board').setAttribute('viewBox',`0 0 ${Z} ${Z}`);
-  $('board').innerHTML=`<defs>
-<pattern id="p0" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.3" fill="#fff" opacity=".2"/></pattern>
-<pattern id="p1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h2v8h-2z" fill="#fff" opacity=".08"/></pattern>
-<pattern id="p2" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0h5v10h-5zM0 0h10v5h-10z" fill="#fff" opacity=".07"/></pattern>
-<pattern id="p3" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h8v2h-8z" fill="#fff" opacity=".08"/></pattern></defs>
-${a}<path d="${thin}" stroke="#0e0d11" stroke-opacity=".35" stroke-width="1"/><path d="${seam}" stroke="#15131b" stroke-width="4.5" stroke-linecap="round"/><path d="${seam}" stroke="#fff" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="4.5 3.5" stroke-dashoffset="-2"/><g id="top"></g>`;
-}
-const touches=(g,a,b)=>E.sees(S.N,g.reg,a,b);
-const stars=g=>[...g.marks].flatMap((m,i)=>m==='2'?[i]:[]);
-function blocked(g){const s=stars(g);return Array.from(g.reg,(_,i)=>s.some(c=>touches(g,c,i)))}
-function paint(nudge=[]){
-  const g=G();if(!g)return;const N=S.N,b=blocked(g);let o='';
-  const box=(c,st)=>`<rect x="${c%N*40+3.5}" y="${(c/N|0)*40+3.5}" width="33" height="33" rx="5" ${st}/>`;
-  if(hl){const on=new Set([...hl.why,...hl.cut]);
-    g.reg.forEach((_,c)=>{if(!on.has(c))o+=`<rect x="${c%N*40}" y="${(c/N|0)*40}" width="40" height="40" fill="#08070a" opacity=".62"/>`});
-    for(const c of hl.why)o+=box(c,'fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="3"');
-    for(const c of hl.cut)o+=box(c,'fill="none" stroke="#ffd34f" stroke-width="3.5" stroke-dasharray="6 4"')}
-  [...g.marks].forEach((m,c)=>{const x=c%N*40+20,y=(c/N|0)*40+20;
-    if(m==='2')o+=`<g transform="translate(${x} ${y})"><g class="star ${g.won?'won':c===fresh?'pop':nudge.includes(c)?'nudge':''}" ${g.won?`style="animation-delay:${(c/N|0)*70}ms"`:''}><path d="${STAR}" fill="#fff" stroke="#15131b" stroke-width="7" paint-order="stroke" stroke-linejoin="round"/><path d="${STAR}" fill="none" stroke="#9a86b8" stroke-width="1.4" stroke-dasharray="3 2" stroke-linejoin="round" transform="scale(.72)"/></g></g>`;
-    else if(!g.won&&(m==='1'||b[c]))o+=`<g opacity="${m==='1'?1:.72}" stroke-linecap="round"><path d="M${x-4.5} ${y-4.5}l9 9m0-9l-9 9" stroke="#15131b" stroke-opacity=".45" stroke-width="5.5"/><path d="M${x-4.5} ${y-4.5}l9 9m0-9l-9 9" stroke="#fff" stroke-width="2.8"/></g>`});
-  if(cur>=0)o+=box(cur,'fill="none" stroke="#fff" stroke-width="4"');
-  $('top').innerHTML=o;fresh=-1;
-  $('undo').disabled=!g.hist.length||!!g.won;$('clear').disabled=!/[12]/.test(g.marks);$('hint').disabled=!!g.won;
-}
-function say(t,label,fn){$('msg').textContent=t;$('act').hidden=!label;$('act').textContent=label||'';$('act').onclick=fn||null}
-function stat(){const s=S.stats[key()];$('stat').textContent=s?`${s.n} solved at ${S.N}×${S.N} ${LV[S.level]}${s.best?`, best without hints ${clock(s.best)}`:''}`:`No ${S.N}×${S.N} ${LV[S.level]} puzzles solved yet`}
-function wonText(g){return`Solved in ${clock(g.secs)}${g.hints?` with ${g.hints} hint${g.hints>1?'s':''}`:', no hints'}.`}
-function show(){
-  const g=G();hl=null;cur=-1;pend=null;
-  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===S.level));
-  $('wait').hidden=!!g;$('new').disabled=!g;$('size').textContent=g?`${S.N}×${S.N}`:'';if(g)stat();else $('stat').textContent='';
-  $('time').textContent=clock(g?g.secs:0);
-  if(g){drawCloth(g);paint();say(g.won?wonText(g):RULES)}
-  else{say('Checking that it has one solution and never needs a guess.');for(const i of['undo','clear','hint'])$(i).disabled=true}
-}
-
-/* Moves */
-function commit(g,marks){
-  if(marks===g.marks)return;
-  g.hist.push(g.marks);if(g.hist.length>80)g.hist.shift();set(g,marks);
-}
-function set(g,marks){
-  g.marks=marks;if(hl){hl=null}say(RULES);
-  if(stars(g).length===S.N){ // blocked squares can't take a star, so a full set is always right
-    g.won=1;const s=S.stats[key()]??={n:0,best:0};s.n++;
-    const rec=!g.hints&&(!s.best||g.secs<s.best);if(rec)s.best=g.secs;
-    say(wonText(g)+(rec&&s.n>1?' Your best yet.':''));stat();
-  }
-  save();paint();
-}
-const put=(m,c,v)=>m.slice(0,c)+v+m.slice(c+1);
-function tap(c){
-  const g=G();if(!g||g.won)return;const m=g.marks[c];
-  if(m!=='2'){const by=stars(g).filter(s=>touches(g,s,c));if(by.length){paint(by);return}}
-  if(m==='1')fresh=c;commit(g,put(g.marks,c,m==='0'?'1':m==='1'?'2':'0'));
-}
-const B=$('board'),at=e=>{const r=B.getBoundingClientRect(),N=S.N,x=(e.clientX-r.left)/r.width*N|0,y=(e.clientY-r.top)/r.height*N|0;return e.clientX<r.left||e.clientY<r.top||x>=N||y>=N?-1:y*N+x};
-B.onpointerdown=e=>{const g=G(),c=at(e);if(!g||g.won||c<0||pend)return;cur=-1;try{B.setPointerCapture(e.pointerId)}catch{}pend={id:e.pointerId,c,last:c,from:g.marks,v:g.marks[c]==='1'?'0':'1',star:g.marks[c]==='2',moved:false}};
-B.onpointermove=e=>{const g=G(),c=at(e);if(!pend||e.pointerId!==pend.id||c<0||c===pend.last||pend.star||!g)return;
-  if(!pend.moved){pend.moved=true;hl=null;pend.b=blocked(g)}
-  const N=S.N,y0=pend.last/N|0,x0=pend.last%N,dy=(c/N|0)-y0,dx=c%N-x0,n=Math.max(Math.abs(dx),Math.abs(dy));
-  for(let i=0;i<=n;i++){const q=(y0+Math.round(dy*i/n))*N+x0+Math.round(dx*i/n);if(g.marks[q]!=='2'&&!pend.b[q])g.marks=put(g.marks,q,pend.v)}
-  pend.last=c;paint()};
-B.onpointerup=e=>{if(!pend||e.pointerId!==pend.id)return;const p=pend,g=G();pend=null;if(!p.moved){if(p.last===at(e))tap(p.c);return}const m=g.marks;g.marks=p.from;commit(g,m)};
-B.onpointercancel=()=>{if(pend){const g=G();if(g)g.marks=pend.from;pend=null;paint()}};
-B.onkeydown=e=>{const N=S.N,d={ArrowUp:-N,ArrowDown:N,ArrowLeft:-1,ArrowRight:1}[e.key];
-  if(d){e.preventDefault();if(cur<0)cur=0;else{const n=cur+d;if(n>=0&&n<N*N&&(Math.abs(d)>1||(n/N|0)===(cur/N|0)))cur=n}paint()}
-  else if((e.key===' '||e.key==='Enter')&&cur>=0){e.preventDefault();tap(cur)}};
-$('undo').onclick=()=>{const g=G();if(g?.hist.length&&!g.won)set(g,g.hist.pop())};
-$('clear').onclick=()=>{const g=G();if(!g)return;if(g.won){Object.assign(g,{won:0,secs:0,hints:0,hist:[],marks:'0'.repeat(g.reg.length)});save();show()}else commit(g,'0'.repeat(g.reg.length))};
-$('new').onclick=()=>{const g=G();if(!g)return;hl=null;paint();
-  if(!g.won&&/[12]/.test(g.marks))say("You haven't finished this one. A new puzzle replaces it.",'Replace it',fetchNew);else fetchNew()};
-
-/* Hints: the same logic that checks each puzzle, put into words */
-const list=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' and '+a.at(-1);
-$('hint').onclick=()=>{
-  const g=G(),N=S.N;if(!g||g.won)return;
-  const ok=c=>g.sol[c/N|0]===c%N,st=stars(g),bad=st.filter(c=>!ok(c)),xs=[...g.marks].flatMap((m,i)=>m==='1'&&ok(i)?[i]:[]);
-  const give=(h,text,label,fn)=>{hl=h;g.hints++;save();cur=-1;paint();say(text,label,fn)};
-  const swap=(cs,v)=>()=>{let m=g.marks;for(const c of cs)m=put(m,c,v);if(v==='2')fresh=cs[0];commit(g,m)};
-  if(bad.length)return give({why:[],cut:bad},bad.length>1?"These stars are in the wrong place.":"This star is in the wrong place.",'Remove',swap(bad,'0'));
-  if(xs.length)return give({why:[],cut:xs.slice(0,1)},"This X is covering a square that needs a star.",'Clear it',swap(xs.slice(0,1),'0'));
-  const b=blocked(g),open=Uint8Array.from(g.marks,(m,i)=>m==='0'&&!b[i]?1:0),done=[0,0,0];
-  for(const c of st){done[0]|=1<<(c/N|0);done[1]|=1<<c%N;done[2]|=1<<g.reg[c]}
-  const h=E.step(N,g.reg,open,done);if(!h)return;
-  const names=(t,is)=>t===2?`${list(is.map(i=>FAB[g.dye[i]][0]))} patch${is.length>1?'es':''}`:`${['row','column'][t]}${is.length>1?'s':''} ${list(is.map(i=>i+1))}`;
-  const the=(t,is)=>(t===2?'the ':'')+names(t,is),cap=s=>s[0].toUpperCase()+s.slice(1);
-  if(h.type==='only')give({why:h.why,cut:[]},`${cap(the(h.t,[h.i]))} has only one open square left.`,'Place star',swap([h.put],'2'));
-  else if(h.type==='block')give(h,`A star on any dashed square would block every open square in ${the(h.t,[h.i])}.`,'Cross out',swap(h.cut,'1'));
-  else if(h.a===2)give(h,`All open squares in ${the(2,h.as)} are in ${names(h.b,h.bs)}, so no other color can have a star there.`,'Cross out',swap(h.cut,'1'));
-  else give(h,`All open squares in ${names(h.a,h.as)} belong to ${the(2,h.bs)}, so ${h.k>1?'those colors':'that color'} can't have a star anywhere else.`,'Cross out',swap(h.cut,'1'));
-};
-
-$('levels').innerHTML=LV.map((l,i)=>`<button data-l="${i}">${l}</button>`).join('');
-const go=()=>{save();show();if(!G())fetchNew()};
-$('levels').onclick=e=>{const l=e.target.dataset.l;if(l&&+l!==S.level){S.level=+l;S.N=S.at[l]||S.N;go()}};
-setInterval(()=>{const g=G();if(!g||g.won||document.hidden)return;g.secs++;$('time').textContent=clock(g.secs);if(g.secs%5===0)save()},1000);
-document.addEventListener('visibilitychange',()=>document.hidden&&save());
-
-const start=d=>{let o=d?.slots?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(o?.slots){S=o;if(!S.at){S.at={};for(const k in S.slots){const[n,l]=k.split('-');S.at[l]=+n}if(G())S.at[S.level]=S.N}}show();G()?W&&order(S.level):fetchNew()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
-}
-</script><script>
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.(); // ask the browser not to clear saved games
 </script>
