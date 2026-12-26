@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thread count</title>
+<meta name="claude:search" content="A phone word game on a diamond of lettered fabric patches over a dark brown background. The player traces touching patches to spell words and has five words to score as much as possible, with bonuses for long words. New boards come on demand and are rated against the best five words. Similar to Boggle, Wordsmith and other word tracing games.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#6b4d22">
+<style>
+@font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
+@font-face{font-family:Nunito;font-weight:600;src:url(nunito-600.woff2)}
+@font-face{font-family:Nunito;font-weight:800;src:url(nunito-800.woff2)}
+:root{color-scheme:dark;--bg:#0e0c09;--lift:#352b1d;--cream:#f7f1e6;--ink:#1d1710;--sun:#ffd34f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#6b4d22,#2a2013 62%,var(--bg)) no-repeat var(--bg);color:var(--cream);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+main{max-width:600px;min-height:100%;margin:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;color:var(--cream);background:var(--lift);border:0;border-radius:12px;min-height:44px;padding:0 10px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between}
+.home{display:inline-grid;place-items:center;width:40px;height:40px;margin:-4px 8px -4px -6px;border-radius:12px;background:var(--lift);color:inherit;vertical-align:middle}.home:focus-visible{outline:3px solid var(--sun)}
+h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
+#pts{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+#slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#slots div{height:50px;border-radius:10px;background:#19130b;display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.25;overflow:hidden;border:2px dashed #54452e}
+#slots div.on{border:0;background:#efe6d3;color:var(--ink)}#slots .gold{background:var(--sun)!important}#slots b{display:block;font-size:17px;font-weight:800}#slots span{overflow-wrap:anywhere}
+#bar{position:relative;height:12px;border-radius:6px;background:#19130b;margin:4px 0}
+#fill{height:100%;width:0;border-radius:6px;background:var(--sun);transition:width .4s}
+#bar i{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--cream)}
+#long{margin:0;text-align:center;font-size:15px;line-height:20px;min-height:20px}#long b{color:var(--sun);font-weight:800}
+#entry{height:44px;text-align:center;font:700 32px/44px Grandstander,Nunito,sans-serif;white-space:nowrap}#entry small{font:800 20px/1 Nunito,sans-serif;color:var(--sun);margin-left:12px}
+#entry.no{animation:no .35s}@keyframes no{25%{transform:translateX(-9px)}60%{transform:translateX(8px)}}
+#msg{min-height:24px;margin:0;text-align:center;line-height:1.35}#msg.good{color:var(--sun);font-weight:800}
+#board{display:block;width:min(100%,calc(100dvh - 428px));min-width:280px;aspect-ratio:1;margin:auto;touch-action:none;cursor:pointer;overflow:visible}
+.tile{transition:transform .35s}.tile:focus{outline:0}.tile.on .edge{fill:var(--sun)}.tile:focus-visible .edge{stroke:#fff;stroke-width:5}
+#wait{height:300px;display:grid;place-content:center;font-weight:800;font-size:18px}#wait[hidden]{display:none}
+.row{display:grid;gap:8px}
+</style>
+<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Thread count</h1><span id="pts">0 points</span></header>
+<div id="slots" aria-label="Your five words"></div>
+<div id="bar" aria-hidden="true"><div id="fill"></div><i style="left:45%"></i><i style="left:65%"></i><i style="left:90%"></i></div>
+<p id="long"></p>
+<div id="entry" role="status" aria-label="Your word"></div>
+<p id="msg" role="status"></p>
+<svg id="board" role="group" aria-label="Letter patches"></svg><div id="wait">Cutting the patches</div>
+<div class="row" style="grid-template-columns:52px 52px 1fr 1.6fr"><button id="rl" aria-label="Rotate left"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5M4.6 10A8.2 8.2 0 1 1 4 14"/></svg></button><button id="rr" aria-label="Rotate right"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v5h-5M19.4 10A8.2 8.2 0 1 0 20 14"/></svg></button><button id="hint">Hint</button><button id="add" style="background:var(--sun);color:var(--ink)">Add word</button></div>
+<div class="row"><button id="new" style="background:var(--cream);color:var(--ink);min-height:48px;font-size:18px">New board</button></div>
+<p id="stat" style="margin:0;font-size:14px;text-align:center"></p>
+</main>
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#yay{position:fixed;inset:0 0 12%;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;z-index:3;background:radial-gradient(closest-side,#0e0c09e6 40%,#0e0c0900);animation:yay 2.9s both}
+#yay[hidden]{display:none}
+#yay b{font:700 min(58px,14vw)/1 Grandstander,Nunito,sans-serif;color:var(--sun);animation:yayin .55s cubic-bezier(.2,1.8,.4,1) both}
+#yay span{font-size:24px;font-weight:800;margin-top:8px}
+@keyframes yay{0%{opacity:0}8%,82%{opacity:1}to{opacity:0}}
+@keyframes yayin{from{transform:scale(.2) rotate(-14deg)}to{transform:rotate(-4deg)}}
+#sheet{position:fixed;inset:0;z-index:4;background:#000000a0;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
+#card{width:100%;max-width:600px;max-height:94dvh;overflow-y:auto;background:#2a2116;border-radius:20px 20px 0 0;padding:14px 16px 20px;animation:up .22s ease-out}@keyframes up{from{transform:translateY(60px);opacity:0}}
+#card header{align-items:center}#card h2{font:700 30px/1.1 Grandstander,Nunito,sans-serif;margin:0}#shut{width:44px;padding:0;font-size:22px}#sum{margin:4px 0 12px}
+#cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}#cols h3{font-size:15px;margin:0 0 6px}
+#cols button{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:6px;background:#19130b;text-align:left;font-size:15px}#cols button.got{color:var(--sun)}
+</style>
+<div id="sheet" hidden><div id="card" role="dialog" aria-modal="true" aria-labelledby="hh"><header><h2 id="hh"></h2><button id="shut" aria-label="Close">×</button></header><p id="sum"></p><div id="cols"><div><h3>Your words</h3><div id="mine"></div></div><div><h3>Best common words</h3><div id="top"></div></div></div><p style="margin:6px 0 0;font-size:14px">Tap a word to see it on the board.</p></div></div>
+<canvas id="fx" hidden></canvas><div id="yay" aria-hidden="true" hidden><b id="yayt"></b><span id="yays"></span></div>
+<script id="engine">
+function engine(){
+  const rnd=n=>Math.random()*n|0,pick=a=>a[rnd(a.length)];
+  // Points on a patch: common letters are cheap, rare ones pay more
+  const VAL={};for(const[v,l]of[[2,'etrs'],[5,'ainolcd'],[10,'ughpbm'],[15,'fwyvk'],[25,'jxzq']])for(const c of l)VAL[c]=v;
+  const PAIR=['th','st','er','in','re','an','tr','ch','sh','qu','le','or','on','de','ta','ma','pr','ea'],BAG='eeeeeeeaaaaaiiiiioooontttttnnnnrrrrrssssllllddcccuuggppmmhhbbfwyvk';
+  const near={};
+  const around=N=>near[N]??=Array.from({length:N*N},(_,i)=>{const r=i/N|0,c=i%N,o=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a||b)&&r+a>=0&&r+a<N&&c+b>=0&&c+b<N)o.push((r+a)*N+c+b);return o});
+  // The 4th patch in a word adds 10, the 5th 20, and each one after that 30
+  const bonus=n=>n<4?0:n===4?10:30*(n-4);
+  const score=(t,p)=>p.reduce((a,i)=>a+t[i][1],0)+bonus(p.length);
+  // Every word on the board with its best path. L is a sorted word list.
+  function solve(t,N,L){
+    const best=new Map,G=around(N),path=[];
+    const at=(p,lo,hi)=>{while(lo<hi){const m=lo+hi>>1;if(L[m]<p)lo=m+1;else hi=m}return lo};
+    const go=(i,s,used,lo,hi)=>{
+      s+=t[i][0];lo=at(s,lo,hi);hi=at(s+'{',lo,hi);if(lo===hi)return;path.push(i);
+      if(L[lo]===s){const v=score(t,path),b=best.get(s);if(!b||v>b.s)best.set(s,{w:s,s:v,p:path.slice()})}
+      used|=1<<i;for(const j of G[i])if(!(used>>j&1))go(j,s,used,lo,hi);path.pop();
+    };
+    for(let i=0;i<N*N;i++)go(i,'',0,0,L.length);
+    return[...best.values()].sort((a,b)=>b.s-a.s||(a.w<b.w?-1:1));
+  }
+  function start(N,L){ // lay one long word along a random path, fill the rest at random
+    const G=around(N);let w;do w=pick(L);while(w.length<7||w.length>10);
+    const parts=[];for(let i=0,two=0;i<w.length;){if(!two&&PAIR.includes(w.slice(i,i+2))&&rnd(3)===0){parts.push(w.slice(i,i+2));i+=2;two=1}else parts.push(w[i++])}
+    for(let k=0;k<200;k++){const p=[rnd(N*N)];while(p.length<parts.length){const o=G[p.at(-1)].filter(x=>!p.includes(x));if(!o.length)break;p.push(pick(o))}
+      if(p.length===parts.length){const t=Array(N*N);p.forEach((i,k)=>t[i]=parts[k]);let two=parts.filter(x=>x.length>1).length;
+        for(let i=0;i<t.length;i++)t[i]??=two<(N>4?3:1)&&rnd(6)===0?(two++,pick(PAIR)):pick(BAG);return t}}
+    return start(N,L);
+  }
+  const price=x=>x.length>1?20:VAL[x];
+  function make(L,left=()=>true){
+    const N=Math.random()<.6?4:5,aim=N===4?[620,95]:[900,190];let best=null;
+    for(let round=0;round<6&&left();round++){
+      let t=start(N,L);const rate=t=>{const a=solve(t.map(x=>[x,price(x)]),N,L);return{a,top:a.slice(0,5).reduce((s,x)=>s+x.s,0),v:a.slice(0,5).reduce((s,x)=>s+x.s,0)/aim[0]+Math.min(1.5,a.length/aim[1])}};
+      let now=rate(t);
+      for(let k=0;k<(N===4?70:45)&&!(now.top>=aim[0]&&now.a.length>=aim[1]);k++){const u=t.slice(),i=rnd(N*N);u[i]=u[i].length>1&&rnd(3)?u[i]:pick(BAG);const n=rate(u);if(n.v>=now.v){t=u;now=n}}
+      if(!best||now.v>best.v)best={...now,t};
+      if(now.top>=aim[0]&&now.a.length>=aim[1])break;
+    }
+    // two golden patches worth 30, away from each other
+    const t=best.t.map(x=>[x,price(x)]),g=rnd(N*N);let h;do h=rnd(N*N);while(h===g||around(N)[g].includes(h));t[g][1]=t[h][1]=30;
+    return{N,t};
+  }
+  return{make,solve,score,bonus,around};
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),E=engine(),KEY='thread-count-1';
+// Ratings: your total as a share of the five best common words. Silk is the win.
+const TIER=[[0,'Cotton'],[.45,'Linen'],[.65,'Silk'],[.9,'Gold thread']];
+let S={game:null,stat:{n:0,silk:0,best:0}},C=null,ALL=null,A=null,path=[],view=null,next=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const esc=t=>t.replace(/[^a-z]/g,''),text=p=>p.map(i=>S.game.t[i][0]).join('');
+const total=()=>S.game.found.reduce((a,x)=>a+x.s,0),rate=()=>total()/A.max,over=()=>S.game.found.length>=5;
+const tier=r=>TIER.findLastIndex(t=>r>=t[0]);
+
+function parse(t){C=[];ALL=new Set;for(const l of t.split('\n').slice(1)){const[w,k]=l.trim().split(',');if(w){ALL.add(w);if(k==='1')C.push(w)}}C.sort()}
+function open(){
+  calm();$('sheet').hidden=true;$('wait').hidden=true;const g=S.game,a=E.solve(g.t,g.N,C);A={all:a,top:a.slice(0,5),max:a.slice(0,5).reduce((s,x)=>s+x.s,0)};
+  path=[];view=null;tiles();draw();
+  say(over()?ending():g.found.length?`${5-g.found.length} words to go.`:'Trace touching patches to spell a word. You get five, so make them count.');
+  if(!next)setTimeout(()=>{next=E.make(C)},700); // have the next board ready
+}
+function deal(){const b=next||E.make(C);next=null;S.game={...b,rot:0,found:[],hint:null,hints:0,done:0};save();open()}
+
+/* Board: patches sit on a square grid turned on its corner */
+const U=100;
+function spot(i){const g=S.game,N=g.N,m=(N-1)/2;let r=(i/N|0)-m,c=i%N-m;for(let k=0;k<(g.rot%4+4)%4;k++)[r,c]=[c,-r];return[(c-r)*U*.7071,(c+r)*U*.7071]}
+function tiles(){
+  const g=S.game,h=g.N*U*.7071+6;$('board').removeAttribute('hidden');$('board').setAttribute('viewBox',`${-h} ${-h} ${2*h} ${2*h}`);
+  const f=g.N*U/2+3;
+  $('board').innerHTML=`<rect x="${-f}" y="${-f}" width="${2*f}" height="${2*f}" rx="14" transform="rotate(45)" fill="#19130b"/>`+g.t.map(([t,v],i)=>`<g class="tile" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t)}, ${+v}"><rect x="-43" y="-43" width="86" height="86" rx="11" transform="translate(0 7) rotate(45)" fill="#00000080"/><rect class="edge" x="-43" y="-43" width="86" height="86" rx="11" transform="rotate(45)" fill="#e9dfcc"/><rect class="seam" x="-36" y="-36" width="72" height="72" rx="7" transform="rotate(45)" fill="none" stroke="#1d1710" stroke-opacity=".45" stroke-width="2.2" stroke-dasharray="7 5"/><text y="5" text-anchor="middle" font-family="Grandstander,Nunito,sans-serif" font-weight="700" font-size="${t.length>1?35:42}" fill="#1d1710">${esc(t).toUpperCase()}</text><text y="31" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="21" fill="#1d1710">${+v}</text></g>`).join('')+'<g id="line" pointer-events="none"></g>';
+  place();
+}
+function place(){document.querySelectorAll('.tile').forEach(e=>{const[x,y]=spot(+e.dataset.i);e.style.transform=`translate(${x}px,${y}px)`})}
+function draw(){
+  const g=S.game,p=view||path,r=rate();
+  $('pts').textContent=total()+' points';$('fill').style.width=Math.min(100,r*100)+'%';
+  $('slots').innerHTML=Array.from({length:5},(_,i)=>{const x=g.found[i];return x?`<div class="on ${A.top.some(t=>t.w===x.w)?'gold':''}"><b>${x.s}</b><span style="font-size:${x.w.length>8?11:13}px">${esc(x.w)}</span></div>`:'<div></div>'}).join('');
+  // longest common word still to be found, in letters
+  const left=A.all.filter(x=>!g.found.some(y=>y.w===x.w)),m=left.reduce((a,x)=>Math.max(a,x.w.length),0),k=left.filter(x=>x.w.length===m).length;
+  $('long').innerHTML=over()||!m?'':`Longest word left: <b>${m} letters</b>${k>1?` (${k} of them)`:''}`;
+  $('entry').innerHTML=p.length?`${esc(text(p)).toUpperCase()}<small>${E.score(g.t,p)}</small>`:'';
+  document.querySelectorAll('.tile').forEach(e=>e.classList.toggle('on',p.includes(+e.dataset.i)));
+  const q=p.map(spot),hintAt=g.hint&&!over()?g.hint.p.slice(0,g.hint.n):[];
+  $('line').innerHTML=(q.length>1?`<polyline points="${q.map(a=>a.join()).join(' ')}" fill="none" stroke="#8a4b00" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".38"/>`:'')+
+    q.slice(-1).map(([x,y])=>`<rect x="-43" y="-43" width="86" height="86" rx="11" transform="translate(${x} ${y}) rotate(45)" fill="none" stroke="#fff" stroke-width="8"/>`).join('')+
+    (view?'':hintAt.map((i,k)=>{const[x,y]=spot(i);return`<g transform="translate(${x} ${y-44})"><circle r="17" fill="#ff5563" stroke="#19130b" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="21" fill="#fff">${k+1}</text></g>`}).join(''));
+  $('add').textContent=over()?'Results':'Add word';$('add').disabled=!over()&&!path.length;$('hint').disabled=over();
+  const s=S.stat;$('stat').textContent=s.n?`${s.n} board${s.n>1?'s':''} finished, ${s.silk} at Silk or better, best ${s.best}%`:'Marks on the bar: Linen, Silk and Gold thread';
+}
+function say(t,good,label,fn){$('msg').className=good?'good':'';$('msg').textContent=t;if(label){const b=document.createElement('button');b.id='act';b.textContent=label;b.style.cssText='background:var(--sun);color:var(--ink);margin-left:10px';b.onclick=fn;$('msg').append(b)}}
+const ending=()=>`${TIER[tier(rate())][1]}: ${Math.round(rate()*100)}% of the best five words.`;
+
+/* Tracing */
+const near=(a,b)=>E.around(S.game.N)[a].includes(b);
+function at(e,r){const m=$('board').getScreenCTM(),x=(e.x-m.e)/m.a,y=(e.y-m.f)/m.d;let best=-1,d=r;for(let i=0;i<S.game.t.length;i++){const[a,b]=spot(i),k=Math.hypot(a-x,b-y);if(k<d){d=k;best=i}}return best}
+let drag=null,stale=false,swiped=false; // stale: the word was just rejected; swiped: it was drawn in one drag
+function press(i){ // tap or start of a drag
+  const k=path.indexOf(i);
+  if(k>=0&&k===path.length-1)return'last';
+  if(k>=0)path.length=k+1;else if(path.length&&!stale&&near(path.at(-1),i)){path.push(i);stale=false;return'more'}else path=[i];
+  stale=false;
+}
+$('board').onpointerdown=e=>{if(!S.game||!A||drag)return;if(over()){view=null;draw();return}
+  const i=at(e,58);if(i<0){path=[];draw();return}
+  try{$('board').setPointerCapture(e.pointerId)}catch{}const how=press(i);drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,last:how==='last',fresh:how==='more'&&swiped};draw()};
+$('board').onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const n=Math.ceil(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)/6);let ch=false;
+  for(let k=1;k<=n;k++){const i=at({x:drag.x+(e.clientX-drag.x)*k/n,y:drag.y+(e.clientY-drag.y)*k/n},40);if(i<0||i===path.at(-1))continue;
+    if(drag.fresh){path=[path.at(-1)];drag.fresh=false} // a tap adds to the word, a new drag starts a new one
+    if(i===path.at(-2)){path.pop();ch=drag.moved=true}else if(!path.includes(i)&&near(path.at(-1),i)){path.push(i);ch=drag.moved=true}}
+  drag.x=e.clientX;drag.y=e.clientY;if(ch)draw()};
+$('board').onpointerup=$('board').onpointercancel=e=>{if(!drag||e.pointerId!==drag.id)return;if(drag.last&&!drag.moved)path.pop();swiped=drag.moved;drag=null;draw()};
+$('board').onkeydown=e=>{const t=e.target.closest('.tile');if(t&&(e.key==='Enter'||e.key===' ')&&!over()){e.preventDefault();if(press(+t.dataset.i)==='last')path.pop();draw()}};
+function no(t){stale=true;say(t);$('entry').classList.remove('no');void $('entry').offsetWidth;$('entry').classList.add('no')}
+function add(){
+  const g=S.game;if(over())return sheet();const w=text(path);if(!w)return;
+  if(w.length<3)return no('Words need at least 3 letters.');
+  if(g.found.some(x=>x.w===w))return no('You already used that word.');
+  if(!ALL.has(w))return no('Not in the word list. It costs you nothing, try another.');
+  const s=E.score(g.t,path),place=A.all.filter(x=>x.s>s).length;g.found.push({w,s,p:path.slice()});if(g.hint?.w===w)g.hint=null;path=[];
+  if(over()){
+    const r=rate(),k=tier(r);if(!g.done){g.done=1;const t=S.stat;t.n++;if(k>1)t.silk++;t.best=Math.max(t.best,Math.round(r*100))}
+    save();draw();say(ending(),k>1);
+    if(k>1){party([r>=1?'Unbeatable!':TIER[k][1]+'!',`${total()} points, ${Math.round(r*100)}% of the best`],1);timers.push(setTimeout(sheet,3900))}else timers.push(setTimeout(sheet,900));
+    return;
+  }
+  save();draw();say(place===0?`+${s}. The best word on the board!`:s>=A.top[4].s?`+${s}. One of the best on the board!`:`+${s}. ${5-g.found.length} to go.`,s>=A.top[4].s);
+  if(place===0)party(['Top word!',`+${s} points`],.45);else try{navigator.vibrate?.(12)}catch{}
+}
+function sheet(){
+  const g=S.game,r=rate();$('hh').textContent=TIER[tier(r)][1];
+  $('sum').textContent=`${total()} points. The best five common words make ${A.max}, so you got ${Math.round(r*100)}%.${g.hints?` ${g.hints} hint${g.hints>1?'s':''} used.`:''}`;
+  const li=(a,f)=>a.map((x,i)=>`<button data-k="${i}" class="${f(x)?'got':''}"><span>${esc(x.w)}</span><b>${+x.s}</b></button>`).join('');
+  $('mine').innerHTML=li(mine(),()=>false);$('top').innerHTML=li(A.top,x=>g.found.some(y=>y.w===x.w));$('sheet').hidden=false;$('shut').focus({preventScroll:true});
+}
+const mine=()=>S.game.found.slice().sort((a,b)=>b.s-a.s),shut=()=>{$('sheet').hidden=true};
+for(const[id,src]of[['mine',mine],['top',()=>A.top]])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=src()[+b.dataset.k];view=x.p;shut();draw();say(`${x.w}, ${x.s} points`)};
+$('shut').onclick=shut;$('sheet').onclick=e=>{if(e.target===$('sheet'))shut()};addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+$('add').onclick=add;$('rl').onclick=()=>turn(-1);$('rr').onclick=()=>turn(1);
+function turn(d){if(!S.game)return;S.game.rot+=d;save();$('line').innerHTML='';place();setTimeout(draw,360)}
+$('hint').onclick=()=>{const g=S.game;if(over())return;
+  if(!g.hint||g.hint.n>=g.hint.p.length||g.found.some(x=>x.w===g.hint.w)){const x=A.all.find(x=>!g.found.some(y=>y.w===x.w)&&x.w!==g.hint?.w);if(!x)return;g.hint={w:x.w,p:x.p,n:0}}
+  g.hint.n++;g.hints++;save();draw();say(g.hint.n<g.hint.p.length?`A ${E.score(g.t,g.hint.p)} point word with ${g.hint.p.length} patches. Tap Hint for the next patch.`:"That's the whole word.")};
+$('new').onclick=()=>{if(!C||!S.game)return;if(S.game.found.length&&!over())say("You haven't used all five words.",0,'Replace it',deal);else deal()};
+
+/* Celebration: lettered patches burst across the screen */
+let fest=0,timers=[];
+function calm(){fest++;timers.forEach(clearTimeout);timers=[];$('yay').hidden=$('fx').hidden=true}
+function party([t,sub],size){
+  calm();const me=fest;$('yayt').textContent=t;$('yays').textContent=sub;$('yay').hidden=false;
+  try{navigator.vibrate?.(size<1?[20,40,40]:[25,60,25,60,90])}catch{}
+  timers.push(setTimeout(()=>{$('yay').hidden=true},2900),setTimeout(calm,4200));
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const cv=$('fx'),c=cv.getContext('2d'),w=innerWidth,h=innerHeight,q=Math.min(devicePixelRatio||1,2),rnd=(a,b)=>a+Math.random()*(b-a),bits=[],L=S.game.t.map(x=>x[0].toUpperCase());
+  const col=['#ff5563','#4f86ff','#ffd53d','#2fce6e','#ae74ff','#ff9233','#f2eadc'];
+  cv.hidden=false;cv.width=w*q;cv.height=h*q;
+  const pop=(x,y,n,v,a0,a1)=>{for(let i=0;i<n*size;i++){const a=rnd(a0,a1),s=v*rnd(.35,1);bits.push({k:col[bits.length%7],t:L[bits.length%L.length],x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,z:rnd(9,21),r:rnd(-1,1),vr:rnd(-5,5),f:rnd(0,6),vf:rnd(2,7)})}};
+  const m=$('board').getBoundingClientRect();pop(m.left+m.width/2,m.top+m.height/2,56,h*1.15,0,Math.PI*2);
+  if(size===1)timers.push(setTimeout(()=>pop(0,h*.8,32,h*1.5,-1.45,-.75),350),setTimeout(()=>pop(w,h*.8,32,h*1.5,-2.4,-1.7),550));
+  let last=performance.now();
+  const tick=n=>{if(me!==fest)return;const d=Math.min(.04,(n-last)/1000);last=n;c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';
+    for(const b of bits){b.vx*=1-1.1*d;b.vy=b.vy*(1-1.1*d)+h*1.15*d;b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d;b.f+=b.vf*d;if(b.y>h+40)continue;
+      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(.25+.75*Math.abs(Math.cos(b.f)),1);c.fillStyle=b.k;c.fillRect(-b.z,-b.z,2*b.z,2*b.z);c.strokeStyle='#00000060';c.lineWidth=1.4;c.setLineDash([3.5,2.5]);c.strokeRect(-b.z*.78,-b.z*.78,1.56*b.z,1.56*b.z);c.fillStyle='#1d1710';c.font=`700 ${b.z*(b.t.length>1?.85:1.15)}px Grandstander,sans-serif`;c.fillText(b.t,0,1);c.restore()}
+    requestAnimationFrame(tick)};requestAnimationFrame(tick);
+}
+
+const start=async d=>{let o=d&&'game'in d?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}if(o?.stat)S=o;
+  try{const r=await fetch('thread-count.csv');if(!r.ok)throw 0;parse(await r.text())}catch{$('wait').textContent='The word list did not load. Check your connection and reopen.';return}
+  S.game?open():deal()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script><script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.(); // ask the browser not to clear saved games
+</script>
+</body></html>
