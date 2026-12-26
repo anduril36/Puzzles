@@ -19,7 +19,7 @@ svg{display:block;width:100%;height:auto}
 div{padding:12px 16px 16px}
 h2{font:700 27px/1.1 Grandstander,Nunito,sans-serif;margin:0 0 2px}
 p{margin:0}.note{font-weight:800;color:#ffd34f}.note::first-letter{text-transform:uppercase}
-#quilt div{background:#3d2b52}#threads div{background:#1c3f55}
+#quilt div{background:#3d2b52}#threads div{background:#1c3f55}#words div{background:#5a2333}
 </style></head><body><main>
 <h1>Puzzles</h1>
 <a id="quilt" href="star-quilt.html"><svg viewBox="0 0 360 120" aria-hidden="true">
@@ -35,6 +35,8 @@ p{margin:0}.note{font-weight:800;color:#ffd34f}.note::first-letter{text-transfor
 <g stroke="#0c0e12" stroke-width="4" stroke-linejoin="round"><path id="h" fill="#ff7cc8" d="M30 111C-1 90 9 69 21 71Q28 72 30 78 32 72 39 71C51 69 61 90 30 111Z"/><path fill="#ff7cc8" d="M150 111C119 90 129 69 141 71Q148 72 150 78 152 72 159 71C171 69 181 90 150 111Z"/><path fill="#35d6e8" d="M210 68l23 40h-46zM330 8l23 40h-46z"/><circle cx="270" cy="90" r="20" fill="#ffd53d"/><circle cx="330" cy="90" r="20" fill="#ffd53d"/></g>
 <g fill="#0c0e12"><circle cx="26" cy="90" r="2.8"/><circle cx="34" cy="90" r="2.8"/><circle cx="146" cy="90" r="2.8"/><circle cx="154" cy="90" r="2.8"/><circle cx="206" cy="95" r="2.8"/><circle cx="214" cy="95" r="2.8"/><circle cx="326" cy="35" r="2.8"/><circle cx="334" cy="35" r="2.8"/><circle cx="266" cy="90" r="2.8"/><circle cx="274" cy="90" r="2.8"/><circle cx="326" cy="90" r="2.8"/><circle cx="334" cy="90" r="2.8"/></g></svg>
 <div><h2>Loose threads</h2><p>Connect every pair without crossing lines</p><p class="note"></p></div></a>
+<a id="words" href="button-words.html"><svg viewBox="0 0 360 120" aria-hidden="true"><path fill="#2a151d" d="M0 0h360v120H0z"/><g transform="translate(54 60)"><circle r="27" cy="4" fill="#00000070"/><circle r="27" fill="#f3e3d3"/><circle r="20" fill="none" stroke="#cdb49f" stroke-width="2.5"/><text y="9" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="700" font-size="25" fill="#1c1215">B</text></g><g transform="translate(117 60)"><circle r="27" cy="4" fill="#00000070"/><circle r="27" fill="#f3e3d3"/><circle r="20" fill="none" stroke="#cdb49f" stroke-width="2.5"/><text y="9" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="700" font-size="25" fill="#1c1215">U</text></g><g transform="translate(180 60)"><circle r="27" cy="4" fill="#00000070"/><circle r="27" fill="#ffd34f"/><circle r="20" fill="none" stroke="#c99a17" stroke-width="2.5"/><text y="9" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="700" font-size="25" fill="#1c1215">T</text></g><g transform="translate(243 60)"><circle r="27" cy="4" fill="#00000070"/><circle r="27" fill="#f3e3d3"/><circle r="20" fill="none" stroke="#cdb49f" stroke-width="2.5"/><text y="9" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="700" font-size="25" fill="#1c1215">O</text></g><g transform="translate(306 60)"><circle r="27" cy="4" fill="#00000070"/><circle r="27" fill="#f3e3d3"/><circle r="20" fill="none" stroke="#cdb49f" stroke-width="2.5"/><text y="9" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="700" font-size="25" fill="#1c1215">N</text></g></svg>
+<div><h2>Button words</h2><p>Make words from seven letters</p><p class="note"></p></div></a>
 </main>
 <script>
 {
@@ -42,8 +44,9 @@ p{margin:0}.note{font-weight:800;color:#ffd34f}.note::first-letter{text-transfor
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const note=(id,n,going)=>document.querySelector('#'+id+' .note').textContent=[n?n+' solved':'',going?'puzzle in progress':''].filter(Boolean).join(', ');
 const show=()=>{
-  const q=get('star-quilt-1'),t=get('loose-threads-1');
+  const q=get('star-quilt-1'),t=get('loose-threads-1'),w=get('button-words-1');
   if(q)note('quilt',Object.values(q.stats||{}).reduce((a,s)=>a+s.n,0),Object.values(q.slots||{}).some(g=>!g.won&&/[12]/.test(g.marks)));
+  if(w)note('words',w.stat?.n,w.game&&w.game.found.length&&!w.game.won&&!w.game.shown);
   if(t)note('threads',t.stat?.n,t.game&&!t.game.won&&t.game.draw.flat().some(p=>p.length));
 };
 show();addEventListener('pageshow',show);

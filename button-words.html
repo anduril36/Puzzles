@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Button words</title>
+<meta name="claude:search" content="A phone word game with seven lettered buttons on a dark wine-red background. The player makes English words of four or more letters that all use the gold middle button, earns points and climbs ranks. New puzzles come on demand, with a hint grid of the words left, bonus words and an answer list. Similar to Spelling Bee and other seven-letter word games.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#6e2a3c">
+<style>
+@font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
+@font-face{font-family:Nunito;font-weight:600;src:url(nunito-600.woff2)}
+@font-face{font-family:Nunito;font-weight:800;src:url(nunito-800.woff2)}
+:root{color-scheme:dark;--bg:#0f0b0d;--lift:#38242b;--cream:#f7efe9;--ink:#1c1215;--sun:#ffd34f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#6e2a3c,#2a151d 62%,var(--bg)) no-repeat var(--bg);color:var(--cream);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+main{max-width:600px;min-height:100%;margin:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;color:var(--cream);background:var(--lift);border:0;border-radius:12px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between}
+.home{display:inline-grid;place-items:center;width:40px;height:40px;margin:-4px 8px -4px -6px;border-radius:12px;background:var(--lift);color:inherit;vertical-align:middle}.home:focus-visible{outline:3px solid var(--sun)}
+h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
+#pts{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+#rank{display:flex;justify-content:space-between;font-size:15px}#rank b{font-weight:800}
+#bar{position:relative;height:12px;border-radius:6px;background:#1a0f13}
+#fill{height:100%;width:0;border-radius:6px;background:var(--sun);transition:width .4s}
+#goal{position:absolute;left:70%;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--cream)}
+#list{height:82px;overflow-y:auto;background:#1a0f13;border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:2px 14px;align-content:flex-start;font-size:16px}
+#list .pan{color:var(--sun);font-weight:800}#list .bonus{color:#c4a5ad}#list .miss{color:#ff8f86;text-decoration:underline dotted}
+</style>
+<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Button words</h1><span id="pts">0 points</span></header>
+<div id="rank"><b id="name"></b><span id="next"></span></div>
+<div id="bar" aria-hidden="true"><div id="fill"></div><div id="goal"></div></div>
+<div id="list" tabindex="0" aria-label="Words found"></div>
+<style>
+#entry{height:46px;text-align:center;font:700 36px/46px Grandstander,Nunito,sans-serif;letter-spacing:.04em;white-space:nowrap}
+#entry i{font-style:normal;color:var(--sun)}
+#entry.no{animation:no .35s}@keyframes no{25%{transform:translateX(-9px)}60%{transform:translateX(8px)}}
+#msg{min-height:24px;margin:0;text-align:center;font-size:16px;line-height:1.35}#msg.good{color:var(--sun);font-weight:800}
+#ring{position:relative;width:min(300px,78vw,calc(100dvh - 470px));min-width:230px;aspect-ratio:1;margin:2px auto}
+#ring button{position:absolute;width:31%;height:31%;min-height:0;padding:0;border-radius:50%;transform:translate(-50%,-50%);font:700 34px/1 Grandstander,Nunito,sans-serif;color:var(--ink);background:radial-gradient(circle,#f3e3d3 0 54%,#cdb49f 56% 61%,#f7ebde 64%);box-shadow:0 5px 0 #00000070;transition:left .3s,top .3s}
+#ring button.mid{background:radial-gradient(circle,#ffd34f 0 54%,#c99a17 56% 61%,#ffdf7d 64%)}
+#ring button.hit{transform:translate(-50%,-44%) scale(.94);box-shadow:0 2px 0 #00000070}
+#wait{height:230px;display:grid;place-content:center;font-weight:800;font-size:18px}#wait[hidden],#ring[hidden]{display:none}
+</style>
+<div id="entry" role="status" aria-label="Your word"></div>
+<p id="msg" role="status"></p>
+<div id="ring" hidden></div><div id="wait">Opening the button box</div>
+<style>
+.row{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+#enter{background:var(--sun);color:var(--ink)}
+.low{grid-template-columns:1fr 1fr 1.3fr}
+#new{background:var(--cream);color:var(--ink)}
+#stat{margin:0;font-size:14px;text-align:center}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#yay{position:fixed;inset:0 0 12%;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;z-index:3;background:radial-gradient(closest-side,#0f0b0de6 40%,#0f0b0d00);animation:yay 2.9s both}
+#yay[hidden]{display:none}
+#yay b{font:700 min(58px,14vw)/1 Grandstander,Nunito,sans-serif;color:var(--sun);animation:yayin .55s cubic-bezier(.2,1.8,.4,1) both}
+#yay span{font-size:24px;font-weight:800;margin-top:8px}
+@keyframes yay{0%{opacity:0}8%,82%{opacity:1}to{opacity:0}}
+@keyframes yayin{from{transform:scale(.2) rotate(-14deg)}to{transform:rotate(-4deg)}}
+</style>
+<div class="row"><button id="del">Delete</button><button id="mix">Shuffle</button><button id="enter">Enter</button></div>
+<div class="row low"><button id="hint">Hint</button><button id="show">Answers</button><button id="new">New puzzle</button></div>
+<p id="stat"></p>
+</main>
+<style>
+#sheet{position:fixed;inset:0;z-index:4;background:#000000a0;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
+#card{width:100%;max-width:600px;max-height:94dvh;overflow-y:auto;background:#2a171d;border-radius:20px 20px 0 0;padding:14px 16px 20px;animation:up .22s ease-out}@keyframes up{from{transform:translateY(60px);opacity:0}}
+#card header{align-items:center}#card h2{font:700 27px/1.1 Grandstander,Nunito,sans-serif;margin:0}#card h3{font-size:16px;margin:16px 0 6px}
+#shut{width:44px;padding:0;font-size:22px}
+#left{margin:2px 0 10px}
+#gridbox{overflow-x:auto;border-radius:10px}
+#grid{width:100%;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}
+#grid th,#grid td{height:35px;min-width:29px;padding:0;text-align:center;border:1px solid #50303a}
+#grid th{background:#3f252e;font-weight:800}#grid td{background:#1f1115}
+#grid .sum{font-weight:800;background:#33202a}#grid .ok,#pairs .ok{color:#6fdc98}#grid .ok{background:#1d2f25}#grid .none{color:#7d5f68}#grid .mid{color:var(--sun)}
+#pairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#pairs span{background:#1f1115;border-radius:8px;padding:6px 4px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}#pairs b{font-weight:800;margin-right:6px}
+#clue{width:100%;margin-top:14px;background:var(--sun);color:var(--ink)}#cluetext{margin:8px 0 0;text-align:center;min-height:22px}
+</style>
+<div id="sheet" hidden><div id="card" role="dialog" aria-modal="true" aria-labelledby="hh"><header><h2 id="hh">Words left</h2><button id="shut" aria-label="Close">×</button></header>
+<p id="left"></p><div id="gridbox"><table id="grid"></table></div><h3>First two letters, found out of total</h3><div id="pairs"></div>
+<button id="clue">Give me a letter</button><p id="cluetext" role="status"></p></div></div>
+<canvas id="fx" hidden></canvas><div id="yay" aria-hidden="true" hidden><b id="yayt"></b><span id="yays"></span></div>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='button-words-1';
+// Share of the common-word points needed for each rank; the last one is the goal
+const RANK=[[0,'Loose button'],[.08,'Threaded'],[.2,'Pinned'],[.35,'Stitched'],[.5,'Hemmed'],[.7,'Tailor-made']],GOAL=.7;
+let S={game:null,stat:{n:0,all:0},seen:[]},word='',A=null,D=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const esc=t=>t.replace(/[^a-z]/g,''),mask=w=>{let m=0;for(const c of w)m|=1<<c.charCodeAt(0)-97;return m},bits=m=>{let c=0;while(m){m&=m-1;c++}return c};
+const pan=w=>new Set(w).size===7;
+const worth=(w,bonus)=>bonus?1:(w.length===4?1:w.length)+(pan(w)?7:0); // rare words are always 1
+
+/* Puzzles: a random word with seven different letters, then a random one of them in the middle */
+function parse(t){D={c:[],x:[]};for(const l of t.split('\n').slice(1)){const[w,k]=l.trim().split(',');if(w)(k==='1'?D.c:D.x).push([w,mask(w)])}D.p=[...new Set(D.c.filter(x=>bits(x[1])===7).map(x=>x[1]))]}
+function solve(letters){const s=mask(letters),m=mask(letters[0]),f=x=>!(x[1]&~s)&&x[1]&m;
+  const c=D.c.filter(f).map(x=>x[0]);return{c:new Set(c),x:new Set(D.x.filter(f).map(x=>x[0])),max:c.reduce((a,w)=>a+worth(w),0)}}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function deal(){
+  for(let t=0;;t++){
+    const s=D.p[Math.random()*D.p.length|0];if(t<400&&S.seen.includes(s))continue;
+    const l=[...'abcdefghijklmnopqrstuvwxyz'].filter((_,i)=>s>>i&1);
+    for(const m of shuffle(l.slice())){const q=m+shuffle(l.filter(x=>x!==m)).join(''),a=solve(q);
+      if(a.c.size>=25&&a.c.size<=55){S.seen.push(s);if(S.seen.length>1500)S.seen.shift();S.game={l:q,found:[],hints:0,hint:null,won:0,all:0,shown:0};save();return open()}}
+  }
+}
+function open(){
+  calm();word='';A=solve(S.game.l);$('wait').hidden=true;$('ring').hidden=false;
+  $('ring').innerHTML=[...S.game.l].map((c,i)=>`<button data-c="${esc(c)}" class="${i?'':'mid'}" aria-label="${esc(c)}${i?'':', middle letter'}">${esc(c).toUpperCase()}</button>`).join('');
+  place();draw();say(S.game.shown?'Answers shown. The underlined words are the ones you missed.':'Make words of 4 or more letters. Use the gold one every time.');
+}
+function place(){[...S.game.l].forEach((c,i)=>{const b=$('ring').querySelector(`[data-c="${esc(c)}"]`),a=(i-1)*Math.PI/3-Math.PI/2;b.style.left=(i?50+33.5*Math.cos(a):50)+'%';b.style.top=(i?50+33.5*Math.sin(a):50)+'%'})}
+const points=()=>S.game.found.reduce((a,w)=>a+worth(w,!A.c.has(w)),0),got=()=>S.game.found.filter(w=>A.c.has(w)).length;
+function draw(){
+  const g=S.game,p=points(),r=p/A.max,i=RANK.findLastIndex(x=>p>=Math.ceil(x[0]*A.max)),n=RANK[i+1];
+  $('entry').innerHTML=[...word].map(c=>c===g.l[0]?`<i>${c.toUpperCase()}</i>`:c.toUpperCase()).join('');
+  $('entry').style.fontSize=word.length>11?Math.max(18,36*11/word.length)+'px':'';
+  $('pts').textContent=p+(p===1?' point':' points');$('name').textContent=g.all?'Master tailor':RANK[i][1];
+  $('next').textContent=g.all?'Every word found':n?`${Math.ceil(n[0]*A.max)-p} to ${n[1]}`:`${A.c.size-got()} words left`;
+  $('fill').style.width=Math.min(100,r*100)+'%';
+  const li=g.shown?[...A.c].sort().map(w=>[w,g.found.includes(w)?pan(w)?'pan':'':'miss']):g.found.slice().reverse().map(w=>[w,!A.c.has(w)?'bonus':pan(w)?'pan':'']);
+  $('list').innerHTML=li.length?li.map(([w,c])=>`<span class="${c}">${esc(w)}</span>`).join(''):`<span class="bonus">${A.c.size} common words to find. Rare words count too, for 1 point each.</span>`;
+  $('del').disabled=$('enter').disabled=!word||!!g.shown;$('hint').disabled=$('show').disabled=!!(g.shown||g.all);
+  $('stat').textContent=S.stat.n?`Goal reached ${S.stat.n} time${S.stat.n>1?'s':''}${S.stat.all?`, every word found ${S.stat.all} time${S.stat.all>1?'s':''}`:''}`:'Reach the white line to win';
+}
+
+function say(t,good,label,fn){$('msg').className=good?'good':'';$('msg').textContent=t;if(label){const b=document.createElement('button');b.id='act';b.textContent=label;b.style.cssText='background:var(--sun);color:var(--ink);margin-left:10px';b.onclick=fn;$('msg').append(b)}}
+let wipe=0;
+function flush(){if(wipe){clearTimeout(wipe);wipe=0;word=''}} // a rejected word goes as soon as the next one starts
+function type(c){flush();if(S.game.shown||word.length>=19)return;word+=c;draw();const b=$('ring').querySelector(`[data-c="${c}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110)}
+function no(t){say(t);$('entry').classList.remove('no');void $('entry').offsetWidth;$('entry').classList.add('no');clearTimeout(wipe);wipe=setTimeout(()=>{flush();draw()},420)}
+function enter(){
+  if(wipe)return;const g=S.game,w=word;if(!w||g.shown)return;
+  if(w.length<4)return no('Words need at least 4 letters');
+  if(!w.includes(g.l[0]))return no(`Use the gold ${g.l[0].toUpperCase()}`);
+  if(g.found.includes(w))return no('You already have that one');
+  const c=A.c.has(w);if(!c&&!A.x.has(w))return no('Not in the word list');
+  g.found.push(w);word='';if(g.hint?.w===w)g.hint=null;
+  const n=worth(w,!c);let big=null;
+  if(c&&got()===A.c.size&&!g.all){g.all=1;S.stat.all++;if(!g.won){g.won=1;S.stat.n++}big=['Every word!',`${A.c.size} out of ${A.c.size}`]}
+  else if(!g.won&&points()>=Math.ceil(GOAL*A.max)){g.won=1;S.stat.n++;big=['Tailor-made!','You reached the goal']}
+  else if(pan(w))big=['All seven!',`+${n} points`];
+  save();draw();
+  say(big?.[0]==='Tailor-made!'?'You won. Keep going to find every word.':c?pan(w)?`All seven letters, +${n}`:`+${n}`:'Rare word, +1',true);
+  if(big)party(big,big[0]==='All seven!'?.45:1);else try{navigator.vibrate?.(12)}catch{}
+}
+$('ring').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();type(b.dataset.c)}});
+$('ring').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)type(b.dataset.c)}); // keyboard and screen readers
+$('del').onclick=()=>{flush();word=word.slice(0,-1);draw()};$('enter').onclick=enter;
+$('mix').onclick=()=>{if(S.game){S.game.l=S.game.l[0]+shuffle([...S.game.l.slice(1)]).join('');place();save()}};
+addEventListener('keydown',e=>{if(!$('sheet').hidden){if(e.key==='Escape')shut();return}if(!S.game||!A||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+  if(k.length===1&&S.game.l.includes(k))type(k);else if(k==='backspace'){e.preventDefault();flush();word=word.slice(0,-1);draw()}else if(k==='enter'&&word){e.preventDefault();enter()}});
+/* Hints: how many common words are left, by first letter and length */
+function sheet(){
+  const g=S.game,all=[...A.c],left=all.filter(w=>!g.found.includes(w)),len=[...new Set(all.map(w=>w.length))].sort((a,b)=>a-b);
+  const cell=(f,cls='')=>{const t=all.filter(f).length,n=left.filter(f).length;return`<td class="${cls} ${!t?'none':n?'':'ok'}">${!t?'–':n||'✓'}</td>`};
+  const rows=[g.l[0],...[...g.l.slice(1)].sort()].filter(c=>all.some(w=>w[0]===c));
+  $('left').textContent=`${left.length} of ${all.length} common words left`;
+  $('grid').innerHTML=`<tr><th><span aria-label="First letter"></span></th>${len.map(n=>`<th scope="col">${n}</th>`).join('')}<th scope="col">All</th></tr>`+
+    rows.map((c,i)=>`<tr><th scope="row" class="${c===g.l[0]?'mid':''}">${esc(c).toUpperCase()}</th>${len.map(n=>cell(w=>w[0]===c&&w.length===n)).join('')}${cell(w=>w[0]===c,'sum')}</tr>`).join('')+
+    `<tr><th scope="row">All</th>${len.map(n=>cell(w=>w.length===n,'sum')).join('')}${cell(()=>true,'sum')}</tr>`;
+  $('pairs').innerHTML=[...new Set(all.map(w=>w.slice(0,2)))].sort().map(p=>{const t=all.filter(w=>w.startsWith(p)).length,n=t-left.filter(w=>w.startsWith(p)).length;return`<span class="${n===t?'ok':''}"><b>${esc(p).toUpperCase()}</b>${n===t?'✓':n+'/'+t}</span>`}).join('');
+  clue();$('sheet').hidden=false;$('card').scrollTop=0;$('shut').focus({preventScroll:true});
+}
+const live=()=>S.game.hint&&!S.game.found.includes(S.game.hint.w);
+function clue(){const h=S.game.hint;$('cluetext').textContent=live()?`${h.w.length} letters, starts with ${h.w.slice(0,h.n).toUpperCase()}`:'';$('clue').textContent=live()?'One more letter':'Give me a letter'}
+const shut=()=>{$('sheet').hidden=true;$('hint').focus({preventScroll:true})};
+$('hint').onclick=()=>{S.game.hints++;save();sheet()};$('shut').onclick=shut;
+$('sheet').onclick=e=>{if(e.target===$('sheet'))shut()};
+$('clue').onclick=()=>{const g=S.game;
+  if(!live()){const left=[...A.c].filter(w=>!g.found.includes(w)).sort((a,b)=>a.length-b.length);if(!left.length)return;g.hint={w:left[Math.random()*Math.min(left.length,8)|0],n:0}}
+  g.hint.n=Math.min(g.hint.n+1,g.hint.w.length-1);save();clue();$('cluetext').scrollIntoView({block:'nearest'});
+  say(`${g.hint.w.length} letters, starts with ${g.hint.w.slice(0,g.hint.n).toUpperCase()}`)};
+$('show').onclick=()=>say('This ends the puzzle.',0,'Show answers',()=>{S.game.shown=1;word='';save();open()});
+$('new').onclick=()=>{const g=S.game;if(!D||!g)return;if(g.found.length&&!g.won&&!g.shown)say("You haven't reached the goal yet.",0,'Replace it',deal);else deal()};
+
+/* Celebration: lettered buttons burst across the screen */
+let fest=0,timers=[];
+function calm(){fest++;timers.forEach(clearTimeout);timers=[];$('yay').hidden=$('fx').hidden=true}
+function party([t,sub],size){
+  calm();const me=fest;$('yayt').textContent=t;$('yays').textContent=sub;$('yay').hidden=false;
+  try{navigator.vibrate?.(size<1?[20,40,40]:[25,60,25,60,90])}catch{}
+  timers.push(setTimeout(()=>{$('yay').hidden=true},2900),setTimeout(calm,4200));
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const cv=$('fx'),c=cv.getContext('2d'),w=innerWidth,h=innerHeight,q=Math.min(devicePixelRatio||1,2),rnd=(a,b)=>a+Math.random()*(b-a),bits=[],L=S.game.l.toUpperCase();
+  const col=['#ff5563','#4f86ff','#ffd53d','#2fce6e','#ae74ff','#ff9233','#f3e3d3'];
+  cv.hidden=false;cv.width=w*q;cv.height=h*q;
+  const pop=(x,y,n,v,a0,a1)=>{for(let i=0;i<n*size;i++){const a=rnd(a0,a1),s=v*rnd(.35,1);bits.push({k:col[bits.length%7],t:L[bits.length%7],x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,z:rnd(9,21),r:rnd(-1,1),vr:rnd(-5,5),f:rnd(0,6),vf:rnd(2,7)})}};
+  const m=$('ring').getBoundingClientRect();pop(m.left+m.width/2,m.top+m.height/2,56,h*1.15,0,Math.PI*2);
+  if(size===1)timers.push(setTimeout(()=>pop(0,h*.8,32,h*1.5,-1.45,-.75),350),setTimeout(()=>pop(w,h*.8,32,h*1.5,-2.4,-1.7),550));
+  let last=performance.now();
+  const tick=n=>{if(me!==fest)return;const d=Math.min(.04,(n-last)/1000);last=n;c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';
+    for(const b of bits){b.vx*=1-1.1*d;b.vy=b.vy*(1-1.1*d)+h*1.15*d;b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d;b.f+=b.vf*d;if(b.y>h+40)continue;
+      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(.25+.75*Math.abs(Math.cos(b.f)),1);c.fillStyle=b.k;c.beginPath();c.arc(0,0,b.z,0,7);c.fill();c.strokeStyle='#00000045';c.lineWidth=1.5;c.beginPath();c.arc(0,0,b.z*.78,0,7);c.stroke();c.fillStyle='#1c1215';c.font=`700 ${b.z*1.1}px Grandstander,sans-serif`;c.fillText(b.t,0,1);c.restore()}
+    requestAnimationFrame(tick)};requestAnimationFrame(tick);
+}
+
+const start=async d=>{let o=d&&'seen'in d?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}if(o?.seen)S=o;
+  try{const r=await fetch('button-words.csv');if(!r.ok)throw 0;parse(await r.text())}catch{$('wait').textContent='The word list did not load. Check your connection and reopen.';return}
+  S.game?open():deal()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script><script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.(); // ask the browser not to clear saved games
+</script>
+</body></html>
