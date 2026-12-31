@@ -28,7 +28,7 @@ h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 #fill{height:100%;width:0;border-radius:6px;background:var(--sun);transition:width .4s}
 #goal{position:absolute;left:70%;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--cream)}
 #list{height:82px;overflow-y:auto;background:#1a0f13;border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:2px 14px;align-content:flex-start;font-size:16px}
-#list .pan{color:var(--sun);font-weight:800}#list .bonus{color:#c4a5ad}#list .miss{color:#ff8f86;text-decoration:underline dotted}
+#list .pan{color:var(--sun);font-weight:800}#list .bonus{color:#c4a5ad}#list .last{animation:fresh 1.6s ease-out}@keyframes fresh{0%,45%{background:var(--sun);color:var(--ink);border-radius:5px;box-shadow:0 0 0 3px var(--sun)}}#list .miss{color:#ff8f86;text-decoration:underline dotted}
 </style>
 <header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Button words</h1><span id="pts">0 points</span></header>
 <div id="rank"><b id="name"></b><span id="next"></span></div>
@@ -123,14 +123,16 @@ function draw(){
   $('pts').textContent=p+(p===1?' point':' points');$('name').textContent=g.all?'Master tailor':RANK[i][1];
   $('next').textContent=g.all?'Every word found':n?`${Math.ceil(n[0]*A.max)-p} to ${n[1]}`:`${A.c.size-got()} words left`;
   $('fill').style.width=Math.min(100,r*100)+'%';
-  const li=g.shown?[...A.c].sort().map(w=>[w,g.found.includes(w)?pan(w)?'pan':'':'miss']):g.found.slice().reverse().map(w=>[w,!A.c.has(w)?'bonus':pan(w)?'pan':'']);
+  const li=g.shown?[...A.c].sort().map(w=>[w,g.found.includes(w)?pan(w)?'pan':'':'miss']):g.found.slice().sort().map(w=>[w,(!A.c.has(w)?'bonus':pan(w)?'pan':'')+(w===last?' last':'')]);
   $('list').innerHTML=li.length?li.map(([w,c])=>`<span class="${c}">${esc(w)}</span>`).join(''):`<span class="bonus">${A.c.size} common words to find. Rare words count too, for 1 point each.</span>`;
+  if(last&&!g.shown){const e=$('list').querySelector('.last');if(e)$('list').scrollTop=e.offsetTop-$('list').offsetTop-$('list').clientHeight/2+e.offsetHeight/2;last=''}
   $('del').disabled=$('enter').disabled=!word||!!g.shown;$('hint').disabled=$('show').disabled=!!(g.shown||g.all);
   $('stat').textContent=S.stat.n?`Goal reached ${S.stat.n} time${S.stat.n>1?'s':''}${S.stat.all?`, every word found ${S.stat.all} time${S.stat.all>1?'s':''}`:''}`:'Reach the white line to win';
 }
 
 function say(t,good,label,fn){$('msg').className=good?'good':'';$('msg').textContent=t;if(label){const b=document.createElement('button');b.id='act';b.textContent=label;b.style.cssText='background:var(--sun);color:var(--ink);margin-left:10px';b.onclick=fn;$('msg').append(b)}}
-let wipe=0;
+let last='',wipe=0; // last: word just added, shown in the list once
+
 function flush(){if(wipe){clearTimeout(wipe);wipe=0;word=''}} // a rejected word goes as soon as the next one starts
 function type(c){flush();if(S.game.shown||word.length>=19)return;word+=c;draw();const b=$('ring').querySelector(`[data-c="${c}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110)}
 function no(t){say(t);$('entry').classList.remove('no');void $('entry').offsetWidth;$('entry').classList.add('no');clearTimeout(wipe);wipe=setTimeout(()=>{flush();draw()},420)}
@@ -140,11 +142,11 @@ function enter(){
   if(!w.includes(g.l[0]))return no(`Use the gold ${g.l[0].toUpperCase()}`);
   if(g.found.includes(w))return no('You already have that one');
   const c=A.c.has(w);if(!c&&!A.x.has(w))return no('Not in the word list');
-  g.found.push(w);word='';if(g.hint?.w===w)g.hint=null;
+  g.found.push(w);last=w;word='';if(g.hint?.w===w)g.hint=null;
   const n=worth(w,!c);let big=null;
   if(c&&got()===A.c.size&&!g.all){g.all=1;S.stat.all++;if(!g.won){g.won=1;S.stat.n++}big=['Every word!',`${A.c.size} out of ${A.c.size}`]}
   else if(!g.won&&points()>=Math.ceil(GOAL*A.max)){g.won=1;S.stat.n++;big=['Tailor-made!','You reached the goal']}
-  else if(pan(w))big=['All seven!',`+${n} points`];
+  else if(pan(w))big=['All seven!',`+${n} point${n>1?'s':''}`];
   save();draw();
   say(big?.[0]==='Tailor-made!'?'You won. Keep going to find every word.':c?pan(w)?`All seven letters, +${n}`:`+${n}`:'Rare word, +1',true);
   if(big)party(big,big[0]==='All seven!'?.45:1);else try{navigator.vibrate?.(12)}catch{}
