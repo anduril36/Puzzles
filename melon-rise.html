@@ -34,17 +34,23 @@ h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 <div id="info"><span id="stage"></span><span id="best"></span></div>
 <div id="tank"><canvas id="sea" tabindex="0" role="application" aria-label="Fruit tank. Left and right arrows aim, Space launches."></canvas>
 <div id="end" hidden><b id="endt"></b><p id="ends"></p><p id="endb"></p><button id="again">Play again</button></div></div>
-<canvas id="order" role="img" aria-label="Merge order: blueberry, cherry, plum, lime, lemon, orange, peach, pomegranate, coconut, melon, watermelon"></canvas>
+<canvas id="order" role="img" aria-label="Merge order: blueberry, cherry, plum, lime, lemon, orange, peach, coconut, melon, watermelon"></canvas>
 <div class="row"><button id="sound">Sound off</button><button id="new">Start over</button></div>
 </main>
 <script id="engine">
 function engine(){
   // Playfield in units: walls at 0 and W, gate at GATE, danger line at LINE, launcher at BASE
   const W=360,H=560,GATE=34,LINE=452,BASE=522,LIFT=1500,RISE=460;
-  const R=[13,19,26,33,41,50,60,71,83,96,110];
+  const R=[13,19,26,33,41,50,60,73,89,108];
   const need=s=>30+s*5; // merges to open gate s: 35, 40, 45...
   const points=l=>(l+1)*(l+2)/2;
-  function fresh(){return{f:[],stage:1,left:need(1),score:0,combo:0,heat:0,big:0,rise:0,over:0,t:0,cool:0,now:roll(1),next:roll(1),drops:0,merges:0}}
+  function fresh(){return{v:2,f:[],stage:1,left:need(1),score:0,combo:0,heat:0,big:0,rise:0,over:0,t:0,cool:0,now:roll(1),next:roll(1),drops:0,merges:0}}
+  // Runs saved when there were 11 fruits: the 8th, a pomegranate, is gone and those above it move down
+  function update(s){
+    if(!s||s.v===2)return s;const down=l=>l>7?l-1:l;
+    for(const b of s.f){b.l=down(b.l);b.r=Math.min(b.r,R[b.l])}
+    s.big=s.big>10?down(s.big-11)+R.length:down(s.big);s.v=2;return s;
+  }
   // Small fruits only; the larger of them show up more as you go higher
   function roll(stage){const w=[30,28,20,12+stage*2,4+stage*2],n=w.reduce((a,b)=>a+b);let x=Math.random()*n;for(let i=0;i<5;i++)if((x-=w[i])<0)return i;return 0}
   function launch(s,x){
@@ -92,19 +98,19 @@ function engine(){
     if(!s.rise)for(const b of s.f){if(b.hit&&b.age>.9&&b.y+b.r>LINE){b.low+=dt;if(b.low>3){s.over=1;ev.push({k:'over',x:b.x,y:b.y});break}}else b.low=Math.max(0,b.low-dt*2)}
     return ev;
   }
-  return{W,H,GATE,LINE,BASE,RISE,R,need,fresh,launch,step};
+  return{W,H,GATE,LINE,BASE,RISE,R,need,fresh,update,launch,step};
 }
 </script>
 <script>
 {
 const $=i=>document.getElementById(i),E=engine(),KEY='melon-rise-1',{W,H,R}=E,TAU=Math.PI*2;
-const NAME=['blueberry','cherry','plum','lime','lemon','orange','peach','pomegranate','coconut','melon','watermelon'];
+const NAME=['blueberry','cherry','plum','lime','lemon','orange','peach','coconut','melon','watermelon'];
 let S={game:null,best:0,top:0,stage:1,melons:0,sound:0},g=null;
 const save=()=>{try{S.game=g.over?null:g;localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* Fruit, each drawn once in a circle of radius 100 */
-const COL=[['#7d93ff','#3a4bc4'],['#ff5b6e','#c1122f'],['#b266e0','#6a249c'],['#b8ec56','#5fa81c'],['#fff06a','#e8b511'],['#ffb347','#ee7410'],['#ffc6a0','#f2787a'],['#ec4a7b','#96123f'],['#a87450','#5c3520'],['#ffd98a','#d99a3c'],['#58c860','#177a35']];
+const COL=[['#7d93ff','#3a4bc4'],['#ff5b6e','#c1122f'],['#b266e0','#6a249c'],['#b8ec56','#5fa81c'],['#fff06a','#e8b511'],['#ffb347','#ee7410'],['#ffc6a0','#f2787a'],['#a87450','#5c3520'],['#ffd98a','#d99a3c'],['#58c860','#177a35']];
 const PLAT=['#ffffff','#8fa3b8'];
 function fruit(c,l,pt){
   const arc=(x,y,r,a=0,b=TAU)=>{c.beginPath();c.arc(x,y,r,a,b)},leaf=(x,y,a,s,f='#4fbf4a')=>{c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);c.fillStyle=f;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(14,-20,40,-6);c.quadraticCurveTo(20,14,0,0);c.fill();c.restore()};
@@ -112,20 +118,19 @@ function fruit(c,l,pt){
   c.lineCap='round';c.lineJoin='round';arc(0,0,98);c.fillStyle=grad;c.fill();c.save();arc(0,0,98);c.clip();
   if(l===2||l===6){c.strokeStyle=l===2?'#4b1378':'#e0605f';c.globalAlpha=.5;c.lineWidth=6;c.beginPath();c.moveTo(6,-100);c.quadraticCurveTo(-46,-50,-34,-10);c.stroke()}
   if(l===5||l===4||l===3){c.fillStyle='#00000018';for(let i=0;i<34;i++){const a=i*2.4,r=16*Math.sqrt(i);arc(r*Math.cos(a),r*Math.sin(a),3);c.fill()}}
-  if(l===8){c.strokeStyle='#3f2212';c.globalAlpha=.45;c.lineWidth=3;for(let i=0;i<46;i++){const a=i*2.4,r=14.5*Math.sqrt(i),x=r*Math.cos(a),y=r*Math.sin(a);c.beginPath();c.moveTo(x,y);c.lineTo(x+13*Math.cos(a+.6),y+13*Math.sin(a+.6));c.stroke()}}
-  if(l===9){c.strokeStyle='#fff3cf';c.globalAlpha=.6;c.lineWidth=4;for(let i=-3;i<=3;i++){c.beginPath();c.ellipse(0,0,Math.abs(i)*33+4,104,0,i<0?Math.PI/2:-Math.PI/2,i<0?Math.PI*1.5:Math.PI/2);c.stroke();c.beginPath();c.moveTo(-100,i*28);c.quadraticCurveTo(0,i*28+14,100,i*28);c.stroke()}}
-  if(l===10){c.fillStyle='#0c5226';for(let i=-2;i<=2;i++){c.beginPath();for(let y=-104;y<=104;y+=8){const b=i*46*Math.sqrt(Math.max(0,1-(y/106)**2)),z=(y/8&1?5:-5);c.lineTo(b-9+z,y)}for(let y=104;y>=-104;y-=8){const b=i*46*Math.sqrt(Math.max(0,1-(y/106)**2)),z=(y/8&1?5:-5);c.lineTo(b+9+z,y)}c.fill()}}
+  if(l===7){c.strokeStyle='#3f2212';c.globalAlpha=.45;c.lineWidth=3;for(let i=0;i<46;i++){const a=i*2.4,r=14.5*Math.sqrt(i),x=r*Math.cos(a),y=r*Math.sin(a);c.beginPath();c.moveTo(x,y);c.lineTo(x+13*Math.cos(a+.6),y+13*Math.sin(a+.6));c.stroke()}}
+  if(l===8){c.strokeStyle='#fff3cf';c.globalAlpha=.6;c.lineWidth=4;for(let i=-3;i<=3;i++){c.beginPath();c.ellipse(0,0,Math.abs(i)*33+4,104,0,i<0?Math.PI/2:-Math.PI/2,i<0?Math.PI*1.5:Math.PI/2);c.stroke();c.beginPath();c.moveTo(-100,i*28);c.quadraticCurveTo(0,i*28+14,100,i*28);c.stroke()}}
+  if(l===9){c.fillStyle='#0c5226';for(let i=-2;i<=2;i++){c.beginPath();for(let y=-104;y<=104;y+=8){const b=i*46*Math.sqrt(Math.max(0,1-(y/106)**2)),z=(y/8&1?5:-5);c.lineTo(b-9+z,y)}for(let y=104;y>=-104;y-=8){const b=i*46*Math.sqrt(Math.max(0,1-(y/106)**2)),z=(y/8&1?5:-5);c.lineTo(b+9+z,y)}c.fill()}}
   if(pt){c.globalAlpha=1;c.globalCompositeOperation='saturation';c.fillStyle='#888';c.fillRect(-110,-110,220,220);c.globalCompositeOperation='source-over';c.globalAlpha=.5;c.fillStyle='#fff';c.beginPath();c.moveTo(-100,40);c.lineTo(40,-100);c.lineTo(74,-100);c.lineTo(-100,74);c.fill();c.globalAlpha=1}
   c.restore();if(pt){c.strokeStyle=COL[l][0];c.lineWidth=15;arc(0,0,91);c.stroke()}
   // tops
   if(l===0){c.fillStyle='#2b3799';c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?11:25;c.lineTo(r*Math.cos(a),-66+r*.7*Math.sin(a))}c.fill()}
-  if(l===7){c.fillStyle='#b01c4f';c.beginPath();c.moveTo(-24,-88);c.lineTo(-30,-112);c.lineTo(-10,-100);c.lineTo(0,-116);c.lineTo(10,-100);c.lineTo(30,-112);c.lineTo(24,-88);c.fill()}
   if([1,2,6].includes(l)){c.strokeStyle='#6d8f2e';c.lineWidth=7;c.beginPath();c.moveTo(0,-88);c.quadraticCurveTo(4,-106,18,-112);c.stroke();leaf(8,-100,-.1,.95)}
   if([3,4,5].includes(l)){c.fillStyle='#3f8a2c';arc(0,-88,8);c.fill();if(l>4)leaf(2,-92,-.5,.9)}
-  if(l>8){c.strokeStyle='#5f8a34';c.lineWidth=9;c.beginPath();c.moveTo(0,-94);c.quadraticCurveTo(-4,-110,-18,-108);c.stroke()}
+  if(l>7){c.strokeStyle='#5f8a34';c.lineWidth=9;c.beginPath();c.moveTo(0,-94);c.quadraticCurveTo(-4,-110,-18,-108);c.stroke()}
   // shine and face
   c.fillStyle='#ffffff70';c.beginPath();c.ellipse(-50,-46,22,12,-.8,0,TAU);c.fill();
-  const y=l===8||l>8?14:12;c.fillStyle='#1b1420';arc(-27,y,9.5);c.fill();arc(27,y,9.5);c.fill();c.fillStyle='#fff';arc(-24,y-4,3.4);c.fill();arc(30,y-4,3.4);c.fill();
+  const y=l>6?14:12;c.fillStyle='#1b1420';arc(-27,y,9.5);c.fill();arc(27,y,9.5);c.fill();c.fillStyle='#fff';arc(-24,y-4,3.4);c.fill();arc(30,y-4,3.4);c.fill();
   c.strokeStyle='#1b1420';c.lineWidth=5.5;arc(0,y+7,13,.35,Math.PI-.35);c.stroke();c.fillStyle='#ff6f8a66';c.beginPath();c.ellipse(-47,y+17,11,7,0,0,TAU);c.ellipse(47,y+17,11,7,0,0,TAU);c.fill();
 }
 let pics=[],shiny=[],K=1;
@@ -149,7 +154,7 @@ function react(ev){
     if(e.k==='merge'){burst(e.x,e.y,6+e.l*3,e.pt?['#fff','#cfe0f0','#9fd4ff']:[COL[e.l][0],COL[e.l-1][0],'#fff'],90+e.l*22);words.push({x:e.x,y:e.y,t:.9,s:15+e.l*1.4,w:'+'+e.pts,c:'#fff'});
       if(e.combo>1)words.push({x:Math.min(W-40,Math.max(40,e.x)),y:e.y+24+e.l*2,t:1,s:20+Math.min(6,e.combo)*2.5,w:'x'+e.combo,c:'#ffd34f'});
       note(230*2**(e.l/7)*(1+.06*(e.combo-1)),.16,.18);if(e.l>5){shake=Math.min(7,e.l-3);buzz(10+e.l*3)}
-      if(e.l===10){S.melons++;party(e.pt?'Platinum watermelon!':'Watermelon!');shower(50);buzz([40,60,40,60,120])}else if(e.l>=8&&!e.pt)words.push({x:W/2,y:H*.45,t:1.3,s:34,w:NAME[e.l][0].toUpperCase()+NAME[e.l].slice(1)+'!',c:'#ffd34f'})}
+      if(e.l===R.length-1){S.melons++;party(e.pt?'Platinum watermelon!':'Watermelon!');shower(50);buzz([40,60,40,60,120])}else if(e.l>=R.length-3&&!e.pt)words.push({x:W/2,y:H*.45,t:1.3,s:34,w:NAME[e.l][0].toUpperCase()+NAME[e.l].slice(1)+'!',c:'#ffd34f'})}
     if(e.k==='platinum'){S.plat=(S.plat||0)+1;burst(e.x,e.y,100,['#fff','#cfe0f0','#9fd4ff','#ffd34f'],440);words.push({x:e.x,y:e.y+30,t:1.4,s:26,w:'+'+e.pts,c:'#fff'});party('Platinum!','It merges with ordinary fruit too');[0,110,220,330].forEach((d,i)=>setTimeout(()=>note(523*2**([0,4,7,12][i]/12),.3,.18,'triangle',1.01),d));shower(70);shake=10;buzz([60,60,60,60,200])}
     if(e.k==='open'){party('Gate open!',`Stage ${e.stage}, points x${e.stage}`);shower(36);[0,120,240].forEach((d,i)=>setTimeout(()=>note(392*2**(i*4/12),.25,.18,'triangle',1.02),d));buzz([25,50,60])}
     if(e.k==='over')finish();
@@ -206,7 +211,7 @@ function frame(now){
 }
 function finish(){
   const rec=g.score>S.best;S.best=Math.max(S.best,g.score);S.top=Math.max(S.top,g.big);S.stage=Math.max(S.stage,g.stage);save();note(300,.6,.2,'triangle',.4);buzz([80,60,140]);
-  $('endt').textContent=rec&&g.score?'New best!':'Game over';$('ends').textContent=`${g.score.toLocaleString('en')} points, stage ${g.stage}`;$('endb').textContent=`Biggest fruit: ${g.big>10?'platinum ':''}${NAME[g.big%11]}`;if(rec&&g.stage>1)shower(60);
+  $('endt').textContent=rec&&g.score?'New best!':'Game over';$('ends').textContent=`${g.score.toLocaleString('en')} points, stage ${g.stage}`;$('endb').textContent=`Biggest fruit: ${g.big>=R.length?'platinum ':''}${NAME[g.big%R.length]}`;if(rec&&g.stage>1)shower(60);
   setTimeout(()=>{if(g.over){$('end').hidden=false;$('again').focus({preventScroll:true})}},rec&&g.stage>1?1500:900);
 }
 function begin(){g=E.fresh();acc=0;bits=[];words=[];banner=null;$('end').hidden=true;$('new').textContent='Start over';save()}
@@ -225,7 +230,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&g)save()})
 let rs=0;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(bake,150)});
 
 const start=d=>{let o=d&&'melons'in d?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&'melons'in o)S=o;
-  g=S.game||E.fresh();label();bake();document.fonts?.ready.then(bake);requestAnimationFrame(t=>{last=t;frame(t)})};
+  g=E.update(S.game)||E.fresh();label();bake();document.fonts?.ready.then(bake);requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S,game:g?.over?null:g}));hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script><script>
