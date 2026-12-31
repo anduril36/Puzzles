@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble pop</title>
-<meta name="claude:search" content="A bubble shooter on a dark violet night sky. The player aims and shoots colored bubbles, can bounce them off the walls, and pops groups of three or more while anything left hanging falls. Every level is a new random board, with bombs, stones and a ceiling that comes down. Similar to Puzzle Bobble, Bust-a-Move and other bubble shooters.">
+<meta name="claude:search" content="A bubble shooter on a dark violet night sky. The player aims and shoots colored bubbles, can bounce them off the walls, and pops groups of three or more while anything left hanging falls. Every level is a new random board, with bombs, stones and a danger bar that brings the ceiling down unless bubbles are dropped. Similar to Puzzle Bobble, Bust-a-Move and other bubble shooters.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#3a2a78">
 <style>
 @font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
@@ -22,18 +22,18 @@ header{display:flex;align-items:baseline;justify-content:space-between}
 .home{display:inline-grid;place-items:center;width:40px;height:40px;margin:-4px 8px -4px -6px;border-radius:12px;background:var(--lift);color:inherit;vertical-align:middle}.home:focus-visible{outline:3px solid var(--sun)}
 h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 #score{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-#info{display:flex;justify-content:space-between;font-size:15px;line-height:20px}#info b{color:var(--sun);font-weight:800}
+#info{display:flex;justify-content:space-between;font-size:15px;line-height:20px}#info b{color:var(--sun);font-weight:800}#dgr{display:flex;align-items:center;gap:8px}#bar{width:112px;height:11px;border-radius:6px;background:#120d28;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:6px;background:#4fd39a;transition:width .35s,background .35s}#bar.hot{animation:hot .5s ease-in-out infinite alternate}@keyframes hot{to{box-shadow:0 0 0 3px #ff4d5e90}}
 #tank{position:relative;width:min(100%,calc((100dvh - 150px)*.6429));min-width:240px;aspect-ratio:360/560;margin:0 auto;border-radius:16px;overflow:hidden;background:#151030}
 #sky{display:block;width:100%;height:100%;touch-action:none;cursor:pointer;outline-offset:-3px}
 #end{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;background:#0b0820d8;padding:16px}#end[hidden]{display:none}
 #end b{font:700 40px/1.05 Grandstander,Nunito,sans-serif;color:var(--sun)}#end p{margin:0;font-size:17px}#end button{background:var(--sun);color:var(--ink);margin-top:10px;min-width:180px;min-height:50px;font-size:18px}
-.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.row button{font-size:15px;padding:0 4px}
 </style>
 <header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Bubble pop</h1><span id="score" aria-label="Score">0</span></header>
-<div id="info"><span id="lvl"></span><span id="drop"></span></div>
+<div id="info"><span id="lvl"></span><span id="dgr">Danger <span id="bar" role="meter" aria-label="Danger" aria-valuemin="0"><i></i></span></span></div>
 <div id="tank"><canvas id="sky" tabindex="0" role="application" aria-label="Bubble board. Left and right arrows aim, Space shoots, S swaps the two bubbles."></canvas>
 <div id="end" hidden><b id="endt"></b><p id="ends"></p><p id="endb"></p><button id="again"></button></div></div>
-<div class="row"><button id="sound">Sound off</button><button id="swap">Swap</button><button id="new">New board</button></div>
+<div class="row"><button id="sound">Sound off</button><button id="swap">Swap</button><button id="timer">Timer off</button><button id="new">New board</button></div>
 </main>
 <script id="engine">
 function engine(){
@@ -45,10 +45,11 @@ function engine(){
   const at=(s,r,c)=>s.g[r]?.[c]||0;
   const colors=s=>[...new Set(s.g.flat().filter(v=>v&&v<STONE))];
   const count=s=>s.g.reduce((n,r)=>n+r.reduce((a,v)=>a+(v&&v<STONE?1:0),0),0);
-  const every=l=>Math.max(5,9-(l/4|0)); // shots before the ceiling comes down
+  // Danger: every shot adds 3, every bubble that falls takes 1 off. When it is full the ceiling comes down
+  const SHOT=3,full=l=>SHOT*Math.max(4,9-(l/3|0));
   function level(s,l){
     const kinds=Math.min(7,4+(l/3|0)),rows=Math.min(9,5+(l+1)/3|0),same=Math.max(.3,.62-l*.02),shape=l<2?0:rnd(6),pal=[1,2,3,4,5,6,7].sort(()=>Math.random()-.5).slice(0,kinds),mid=(COLS-1)/2;
-    s.level=l;s.top=0;s.shots=0;s.over=0;s.won=0;s.g=[];
+    s.level=l;s.top=0;s.danger=0;s.over=0;s.won=0;s.g=[];
     for(let r=0;r<rows;r++){const row=[];for(let c=0;c<wide(r);c++){const x=c+(r&1)/2-mid,ax=Math.abs(x);
       const on=[true,ax<=mid-r*.45+.6,ax>=r*.42-.4||r<2,(Math.floor(c/2)+r)%3>0||r<1,ax<1.1||ax>2.4||r%4===0,Math.sin(c*1.3+l)*1.6+rows-1.6>=r][shape];
       let v=0;if(on){const n=near(r,c).map(([a,b])=>a<r?s.g[a][b]:a===r?row[b]||0:0).filter(v=>v&&v<STONE);v=n.length&&Math.random()<same?n[rnd(n.length)]:pal[rnd(kinds)];
@@ -88,7 +89,7 @@ function engine(){
     let fell=loose(s).map(([a,b])=>{const o=out(key(a,b));return o});for(const[a,b]of loose(s))s.g[a][b]=0;
     if(!count(s)){s.won=1;s.g.forEach((row,a)=>row.forEach((v,b)=>{if(v){fell.push(out(key(a,b)));row[b]=0}}))}
     const pts=popped.length*10+(fell.length?Math.min(40,fell.length)*20*(1+Math.min(4,fell.length/4|0)):0);s.score+=pts*(1+(s.level-1>>2));
-    s.shots++;let down=false;if(!s.won&&s.shots>=every(s.level)){s.shots=0;s.top+=RH;down=true}
+    s.danger=Math.max(0,s.danger+SHOT-fell.length);let down=false;if(!s.won&&s.danger>=full(s.level)){s.danger=0;s.top+=RH;down=true}
     if(!s.won&&low(s)>LINE)s.over=1;
     const k=colors(s);s.cur=k.includes(s.next)||!k.length?s.next:pick(s);s.next=pick(s);
     return{popped,fell,down,blown,pts:pts*(1+(s.level-1>>2))};
@@ -96,13 +97,13 @@ function engine(){
   const low=s=>{let y=0;s.g.forEach((row,r)=>{if(row.some(v=>v))y=s.top+2*B+r*RH});return y};
   const swap=s=>{[s.cur,s.next]=[s.next,s.cur]};
   const fresh=()=>level({score:0,from:0},1);
-  return{W,H,B,RH,LINE,GUN,STONE,BOMB,pos,wide,near,level,trace,land,swap,every,count,low,fresh,colors};
+  return{W,H,B,RH,LINE,GUN,STONE,BOMB,pos,wide,near,level,trace,land,swap,full,SHOT,count,low,fresh,colors};
 }
 </script>
 <script>
 {
 const $=i=>document.getElementById(i),E=engine(),KEY='bubble-pop-1',{W,H,B,GUN,LINE,STONE,BOMB}=E,TAU=Math.PI*2;
-let S={game:null,best:0,top:1,cleared:0,sound:0},g=null;
+let S={game:null,best:0,top:1,cleared:0,sound:0,timer:0},g=null;
 const save=()=>{try{S.game=g;localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -138,8 +139,9 @@ const pal=v=>v===STONE?['#8d8aa3','#5a576f']:v===BOMB?['#ffd34f','#ff6a3c','#fff
 function burst(x,y,n,col,v){if(still)return;for(let i=0;i<n&&bits.length<320;i++){const a=Math.random()*TAU,s=v*(.3+Math.random()*.7);bits.push({x,y,vx:s*Math.cos(a),vy:s*Math.sin(a),r:1.5+Math.random()*4,c:col[i%col.length],t:.4+Math.random()*.5})}}
 function shower(n,k=0){if(still)return;for(let i=0;i<n;i++)falls.push({x:Math.random()*W,y:H+20+Math.random()*220,v:1+i%7,vx:(Math.random()-.5)*90,vy:-640-Math.random()*380,s:.45+Math.random()*.55,wait:k})}
 
+const LIMIT=10;let wait=0; // seconds allowed per shot when the timer is on
 function fire(){
-  if(!g||shot||g.won||g.over||!$('end').hidden)return;const t=E.trace(g,aim);if(!t.cell)return;
+  wait=0;if(!g||shot||g.won||g.over||!$('end').hidden)return;const t=E.trace(g,aim);if(!t.cell)return;
   let len=0;const at=[0];for(let i=1;i<t.pts.length;i++)at.push(len+=Math.hypot(t.pts[i][0]-t.pts[i-1][0],t.pts[i][1]-t.pts[i-1][1]));
   shot={...t,at,len,d:0,v:g.cur,i:0};note(260,.09,.1,'triangle',1.8);buzz(6);
 }
@@ -174,18 +176,19 @@ function draw(now){
   if(shake>.2){c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}
   const off=top-g.top; // the ceiling glides into place
   if(top>0){c.fillStyle='#4a3f86';c.fillRect(-10,-10,W+20,top+10);c.fillStyle='#6d5fc0';c.fillRect(-10,top-6,W+20,6);c.fillStyle='#ffffff14';for(let y=top-B*1.73;y>-30;y-=B*1.73)c.fillRect(-10,y,W+20,3)}
-  const near=!g.won&&g.g.some((row,r)=>row.some(v=>v)&&E.pos(g,r,0)[1]+B>LINE-40),left=E.every(g.level)-g.shots;
+  const near=!g.won&&g.g.some((row,r)=>row.some(v=>v)&&E.pos(g,r,0)[1]+B>LINE-40),edge=g.danger+E.SHOT>=E.full(g.level);
   c.strokeStyle=near?`rgba(255,77,94,${.65+.35*Math.sin(now/130)})`:'#ff4d5e66';c.lineWidth=near?3:2;c.setLineDash([9,7]);c.beginPath();c.moveTo(0,LINE);c.lineTo(W,LINE);c.stroke();c.setLineDash([]);
   const ready=!shot&&!g.won&&!g.over;
   if(ready&&(hold&&!cancel)){const t=E.trace(g,aim);let d=0;c.fillStyle='#ffffffc0';
     for(let i=1;i<t.pts.length;i++){const[x,y]=t.pts[i-1],[u,w]=t.pts[i],L=Math.hypot(u-x,w-y);for(let k=(16-d%16)%16+((now/40)%16);k<L;k+=16){c.globalAlpha=Math.max(.12,.85-(d+k)/760);c.beginPath();c.arc(x+(u-x)*k/L,y+(w-y)*k/L,2.6,0,TAU);c.fill()}d+=L}c.globalAlpha=1;
     if(t.cell){const[x,y]=E.pos(g,...t.cell);c.strokeStyle='#ffffff90';c.lineWidth=2;c.beginPath();c.arc(x,y,B-2,0,TAU);c.stroke()}}
-  const wob=left===1&&ready?Math.sin(now/38)*1.2:0; // trembles before it comes down
+  const wob=edge&&ready?Math.sin(now/38)*1.2:0; // trembles before it comes down
   g.g.forEach((row,r)=>row.forEach((v,k)=>{if(!v)return;let[x,y]=E.pos(g,r,k);y+=off;x+=wob;if(jolt){const dx=x-jolt.x,dy=y-jolt.y,d=Math.hypot(dx,dy);if(d>1&&d<75){const f=Math.sin(jolt.t/.22*Math.PI)*4*(1-d/75);x+=dx/d*f;y+=dy/d*f}}put(g.over?STONE:v,x,y)}));
   for(const p of later)put(p.v,p.x,p.y+off);
   // launcher
   c.save();c.translate(W/2,GUN);c.fillStyle='#4a3f86';c.beginPath();c.arc(0,12,36,Math.PI,0);c.lineTo(46,60);c.lineTo(-46,60);c.fill();c.rotate(aim+Math.PI/2);c.fillStyle='#6d5fc0';c.beginPath();c.moveTo(-7,-28);c.lineTo(0,-44);c.lineTo(7,-28);c.fill();c.restore();
   if(!g.won){if(!shot)put(g.cur,W/2,GUN);c.fillStyle='#ffffffb0';c.font='800 12px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Next',W/2+76,GUN-9);put(g.next,W/2+76,GUN+15,.72)}
+  if(S.timer&&LIMIT-wait<=5&&wait){const n=Math.ceil(LIMIT-wait),z=1+(LIMIT-wait-n+1)*.35;c.save();c.translate(W/2-78,GUN+8);c.scale(z,z);c.font='700 38px Grandstander,Nunito,sans-serif';c.lineWidth=7;c.lineJoin='round';c.strokeStyle='#170f33d8';c.strokeText(n,0,0);c.fillStyle=n<3?'#ff4d5e':'#ffd34f';c.fillText(n,0,0);c.restore()}
   if(shot){let i=1;while(i<shot.at.length-1&&shot.at[i]<shot.d)i++;const L=shot.at[i]-shot.at[i-1]||1,k=Math.min(1,(shot.d-shot.at[i-1])/L),[x,y]=shot.pts[i-1],[u,w]=shot.pts[i];put(shot.v,x+(u-x)*k,y+(w-y)*k)}
   for(const f of falls)put(f.v,f.x,f.y,f.s,(f.x+f.y)/60);
   for(const b of bits){c.globalAlpha=Math.min(1,b.t*3);c.fillStyle=b.c;c.beginPath();c.arc(b.x,b.y,b.r,0,TAU);c.fill()}c.globalAlpha=1;
@@ -195,12 +198,13 @@ function draw(now){
   if(banner){const a=banner.a,z=a<.35?1-(1-a/.35)**3*.8+Math.sin(a/.35*Math.PI)*.18:1,o=a>2.2?Math.max(0,1-(a-2.2)/.4):1;c.save();c.translate(W/2,H*.4);c.scale(z,z);c.rotate(-.05);word(banner.t,0,0,Math.min(54,560/banner.t.length),'#ffd34f',o);if(banner.sub)word(banner.sub,0,44,20,'#fff',o);c.restore()}
 }
 let shown='';
-function text(){const n=E.every(g.level)-g.shots,t=[g.score,g.level,n,S.best,g.won].join();if(t===shown)return;shown=t;$('score').textContent=g.score.toLocaleString('en');$('lvl').innerHTML=`Level <b>${+g.level}</b>${S.best?`, best ${(+S.best).toLocaleString('en')}`:''}`;$('drop').textContent=g.won?'':n===1?'Drops next shot!':`Drops in ${n} shots`}
+function text(){const n=g.won?0:Math.min(1,g.danger/E.full(g.level)),t=[g.score,g.level,n,S.best].join();if(t===shown)return;shown=t;$('score').textContent=g.score.toLocaleString('en');$('lvl').innerHTML=`Level <b>${+g.level}</b>${S.best?`, best ${(+S.best).toLocaleString('en')}`:''}`;const b=$('bar'),i=b.firstChild;i.style.width=n*100+'%';i.style.background=n<.45?'#4fd39a':n<.72?'#ffd34f':'#ff4d5e';b.classList.toggle('hot',!g.won&&g.danger+E.SHOT>=E.full(g.level));b.setAttribute('aria-valuemax',E.full(g.level));b.setAttribute('aria-valuenow',g.danger)}
 
 let last=0,tick=0;
 function frame(now){
   requestAnimationFrame(frame);const d=Math.min(.05,(now-last)/1000);last=now;if(!g||document.hidden)return;
   if(shot&&(shot.d+=d*1050)>=shot.len)arrive();
+  if(S.timer&&!shot&&!g.won&&!g.over&&!banner&&$('end').hidden){const was=Math.ceil(LIMIT-wait);wait+=d;const now=Math.ceil(LIMIT-wait);if(now<was&&now<=5&&now>0){note(660,.06,.12,'square',1);buzz(12)}if(wait>=LIMIT){hold=false;fire()}}else wait=0;
   top+=(g.top-top)*Math.min(1,d*9);if(Math.abs(g.top-top)<.3)top=g.top;if(jolt&&(jolt.t-=d)<=0)jolt=null;
   for(const p of later)if((p.t-=d)<=0){burst(p.x,p.y,p.v===BOMB?34:9,pal(p.v),p.v===BOMB?330:150)}later=later.filter(p=>p.t>0);
   for(const f of falls){if(f.wait>0){f.wait-=d;continue}f.vy+=980*d;f.x+=f.vx*d;f.y+=f.vy*d;if(f.x<B*f.s||f.x>W-B*f.s)f.vx*=-1}falls=falls.filter(f=>f.y<H+60||f.vy<0);
@@ -219,13 +223,15 @@ sky.onpointercancel=()=>{hold=false};
 sky.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();hold=true;cancel=false;aim=Math.max(-Math.PI+.13,Math.min(-.13,aim+(e.key==='ArrowLeft'?-.035:.035)))}else if(e.key===' '||e.key==='Enter'){e.preventDefault();hold=false;g.won?advance():fire()}else if(e.key.toLowerCase()==='s')swap()};
 $('swap').onclick=swap;$('again').onclick=retry;let sure=0;
 $('new').onclick=()=>{if(g.won)return advance();if(shot)return;if(sure||g.over||g.score===g.from){clearTimeout(sure);sure=0;retry()}else{$('new').textContent='Sure?';sure=setTimeout(()=>{sure=0;$('new').textContent='New board'},2500)}};
-const label=()=>$('sound').textContent=S.sound?'Sound on':'Sound off';
+const label=()=>{$('sound').textContent=S.sound?'Sound on':'Sound off';$('timer').textContent=S.timer?'Timer on':'Timer off'};
+$('timer').onclick=()=>{S.timer=S.timer?0:1;wait=0;label();save();if(S.timer&&!g.won&&!g.over)banner={t:'Timer on',sub:`${LIMIT} seconds per shot`,a:.9}};
 $('sound').onclick=()=>{S.sound=S.sound?0:1;label();note(440,.15,.18);save()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g)save()});addEventListener('pagehide',()=>g&&save());
 let rs=0;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(bake,150)});
 
 const start=d=>{let o=d&&'cleared'in d?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&'cleared'in o)S=o;
-  g=S.game||E.fresh();if(g.won)advance();if(g.over)retry();top=g.top;label();bake();if(!S.game)banner={t:'Level 1',sub:'Match three or more to pop them',a:.6};requestAnimationFrame(t=>{last=t;frame(t)})};
+  g=S.game||E.fresh();g.danger??=(g.shots||0)*E.SHOT; // games saved before the danger bar
+  if(g.won)advance();if(g.over)retry();top=g.top;label();bake();if(!S.game)banner={t:'Level 1',sub:'Drop bubbles to lower the danger',a:.6};requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S,game:g}));hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script><script>
