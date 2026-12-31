@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Loose threads</title>
-<meta name="claude:search" content="A phone puzzle game about joining pairs of matching buttons with colored thread on a dark board. Lines can't cross and there is only one way to connect them all. Boards are made on demand with random sizes, square or triangle grids, gaps, split boards, wormholes that carry a line across the board and colors that mix where lines meet. Similar to Flow Free, Numberlink and other connect-the-pairs puzzles.">
+<title>Glow lines</title>
+<meta name="claude:search" content="A phone puzzle game about joining pairs of matching shapes with glowing colored lines on a dark board. Lines can't cross and there is only one way to connect them all. Boards are made on demand with random sizes, square or triangle grids, gaps, split boards, wormholes that carry a line across the board and colors that mix where lines meet. Similar to Flow Free, Numberlink and other connect-the-pairs puzzles.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f4f6b">
 <style>
 @font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
@@ -24,14 +24,14 @@ header{display:flex;align-items:baseline;justify-content:space-between}
 h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 #time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
 </style>
-<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Loose threads</h1><span id="time" aria-label="Time">0:00</span></header>
+<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Glow lines</h1><span id="time" aria-label="Time">0:00</span></header>
 <style>
 #frame{position:relative;height:calc(100dvh - 284px);min-height:330px;max-height:660px}
 #board:focus:not(:focus-visible){outline:0}#board{display:block;outline:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:800;font-size:18px}
 #wait[hidden]{display:none}
-#wait i{display:block;width:150px;margin:14px auto 0;border-top:4px dashed #6fc3ea;animation:sew .5s linear infinite}
-@keyframes sew{to{transform:translateX(14px)}}
+#wait i{display:block;width:150px;height:6px;margin:14px auto 0;border-radius:3px;background:linear-gradient(90deg,#ffffff1c 30%,var(--sun) 50%,#ffffff1c 70%) 0/200% 100%;animation:load 1.1s linear infinite}
+@keyframes load{from{background-position:100% 0}to{background-position:-100% 0}}
 .turn{transform-box:fill-box;transform-origin:center;animation:turn 9s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 .exit{transform-box:fill-box;transform-origin:center;animation:exit .9s ease-in-out infinite alternate}
@@ -47,7 +47,7 @@ h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 @keyframes yay{0%{opacity:0}8%,82%{opacity:1}to{opacity:0}}
 @keyframes yayin{from{transform:scale(.2) rotate(-14deg)}to{transform:rotate(-4deg)}}
 </style>
-<div id="frame"><svg id="board" tabindex="0" role="application" aria-label="Puzzle board. Arrow keys move, Space picks up or drops a line."></svg><div id="wait" hidden><span>Threading a new puzzle</span><i></i></div><div id="yay" aria-hidden="true" hidden><b>Solved!</b><span id="yaytime"></span></div></div><canvas id="fx" hidden></canvas>
+<div id="frame"><svg id="board" tabindex="0" role="application" aria-label="Puzzle board. Arrow keys move, Space picks up or drops a line."></svg><div id="wait" hidden><span>Making a new puzzle</span><i></i></div><div id="yay" aria-hidden="true" hidden><b>Solved!</b><span id="yaytime"></span></div></div><canvas id="fx" hidden></canvas>
 <style>
 #say{min-height:64px;display:flex;align-items:center;gap:12px}
 #msg{margin:0;flex:1;font-size:15px}
@@ -237,10 +237,10 @@ function engine(){
 <script>
 {
 const $=i=>document.getElementById(i),E=engine(),KEY='loose-threads-1';
-// Two colors that meet at a button of the color they make: [one, two, result], as numbers in BTN
+// Two colors that meet at a shape of the color they make: [one, two, result], as numbers in SHAPE
 const MIX=[[0,1,4],[2,1,3],[0,2,5]];
-/* Buttons: name, color, outline (drawn inside a circle of radius 36) */
-const BTN=[
+/* Shapes: name, color, outline (drawn inside a circle of radius 36) */
+const SHAPE=[
 ['red circle','#ff5563','M34 0A34 34 0 1 1 -34 0A34 34 0 1 1 34 0Z'],
 ['blue square','#4f86ff','M-24 -31H24Q31 -31 31 -24V24Q31 31 24 31H-24Q-31 31 -31 24V-24Q-31 -31 -24 -31Z'],
 ['yellow star','#ffd53d','M0 -39L11 -14L38 -12L17 6L24 33L0 18L-24 33L-17 6L-38 -12L-11 -14Z'],
@@ -253,7 +253,7 @@ const BTN=[
 let S={game:null,stat:null},hl=null,act=null,cur=-1,X=null;
 const G=()=>S.game,save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const clock=s=>(s/60|0)+':'+String(s%60).padStart(2,'0'),copy=o=>JSON.parse(JSON.stringify(o));
-const nm=(g,c)=>BTN[g.dye[c]][0];
+const nm=(g,c)=>SHAPE[g.dye[c]][0];
 const cap=t=>t[0].toUpperCase()+t.slice(1);
 const rules=g=>'Join each pair. Lines can\'t cross.'+(g?.mix?` ${cap(nm(g,g.mix[0]))} and ${nm(g,g.mix[1])} meet at the ringed ${nm(g,g.mix[2])}.`:'')+(g?.b.hole?' Go into one wormhole, come out of the other.':'');
 
@@ -266,7 +266,7 @@ function got(p){busy=false;if(want){want=false;deal(p)}else ready=p}
 function deal(p){
   const mix=p.mix?.slice().sort(()=>Math.random()-.5),trio=MIX[Math.random()*3|0],dye=new Array(p.paths.length);
   mix?.forEach((c,i)=>dye[c]=trio[i]);
-  const rest=BTN.map((_,i)=>[Math.random(),i]).filter(a=>!mix||!trio.includes(a[1])).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  const rest=SHAPE.map((_,i)=>[Math.random(),i]).filter(a=>!mix||!trio.includes(a[1])).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
   for(let c=0;c<dye.length;c++)dye[c]??=rest.pop();
   S.game={b:{n:p.n,xy:p.xy,edges:p.edges,hole:p.hole,j:p.j},mix,sol:p.paths,dye,draw:p.paths.map(()=>[[],[]]),hist:[],secs:0,hints:0,won:0};
   save();show();if(W)order();
@@ -289,16 +289,16 @@ function index(g){
 const whole=(g,c)=>{const p=g.draw[c][0];return p.length>1&&p.at(-1)===g.sol[c].at(-1)};
 function owner(g){const m=new Map;g.draw.forEach((ps,c)=>ps.forEach((p,s)=>p.forEach((v,i)=>m.set(v,[c,s,i]))));return m}
 function paint(){
-  const g=G();if(!g)return;let o='';const own=owner(g),col=c=>BTN[g.dye[c]][1];
+  const g=G();if(!g)return;let o='';const own=owner(g),col=c=>SHAPE[g.dye[c]][1];
   const seg=(p)=>{let d='',pen=false;p.forEach((v,i)=>{const[x,y]=X.at(v),jump=i&&X.mate(v)===p[i-1];d+=(i&&!jump?'L':'M')+x+' '+y});return d};
   if(g.b.hole)for(const v of g.b.hole){const[x,y]=X.at(v),c=own.has(v)?col(own.get(v)[0]):'#d8dff0';
     o+=`<g transform="translate(${x} ${y})"><circle r="42" fill="${c}" opacity=".13"/><g class="turn" fill="none" stroke="${c}" stroke-linecap="round"><circle r="42" fill="none" stroke="none"/><path d="M40 0A40 40 0 0 1 -28 28M-40 0A40 40 0 0 1 28 -28" stroke-width="5"/><path d="M0 29A29 29 0 0 1 -20 -21M0 -29A29 29 0 0 1 20 21" stroke-width="4" opacity=".75"/><path d="M18 0A18 18 0 0 1 -13 13M-18 0A18 18 0 0 1 13 -13" stroke-width="3" opacity=".5"/></g></g>`}
   g.draw.forEach((ps,c)=>{for(const p of ps)if(p.length>1){const d=seg(p);
-    o+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${col(c)}" stroke-width="34" opacity=".2"/><path d="${d}" stroke="${col(c)}" stroke-width="17"/><path d="${d}" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-dasharray="9 9"/></g>`}});
+    o+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${col(c)}" stroke-width="50" opacity=".1"/><path d="${d}" stroke="${col(c)}" stroke-width="33" opacity=".22"/><path d="${d}" stroke="${col(c)}" stroke-width="17"/><path d="${d}" stroke="#fff" stroke-opacity=".55" stroke-width="5"/></g>`}});
   if(act){const p=g.draw[act.c][act.s],v=p.at(-1);if(p.length>1){const[x,y]=X.at(v);o+=`<circle class="exit" cx="${x}" cy="${y}" r="24" fill="${col(act.c)}" stroke="#fff" stroke-width="5"/>`}}
   if(g.mix){const[x,y]=X.at(g.b.j),[a,b]=g.mix.map(col);o+=`<g transform="translate(${x} ${y})"><g class="turn" fill="none" stroke-width="7" stroke-linecap="round"><path d="M-35 -30A46 46 0 0 1 35 -30" stroke="${a}"/><path d="M35 30A46 46 0 0 1 -35 30" stroke="${b}"/><circle r="46" stroke="none"/></g></g>`}
   g.sol.forEach((p,c)=>{for(const v of[p[0],p.at(-1)]){if(X.term.get(v)[0]!==c)continue;const[x,y]=X.at(v);
-    o+=`<g transform="translate(${x} ${y})"><g class="${g.won?'won':''}" ${g.won?`style="animation-delay:${c*70}ms"`:''}><path d="${BTN[g.dye[c]][2]}" fill="${col(c)}" stroke="#0c0e12" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><path d="${BTN[g.dye[c]][2]}" transform="scale(.76)" fill="none" stroke="#0c0e12" stroke-opacity=".28" stroke-width="3"/><circle cx="-7" r="4.5" fill="#0c0e12"/><circle cx="7" r="4.5" fill="#0c0e12"/></g></g>`}});
+    o+=`<g transform="translate(${x} ${y})"><g class="${g.won?'won':''}" ${g.won?`style="animation-delay:${c*70}ms"`:''}><path d="${SHAPE[g.dye[c]][2]}" transform="scale(1.32)" fill="${col(c)}" opacity=".2"/><path d="${SHAPE[g.dye[c]][2]}" fill="${col(c)}" stroke="#0c0e12" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><path d="${SHAPE[g.dye[c]][2]}" transform="scale(.5)" fill="#fff" opacity=".38"/></g></g>`}});
   if(hl){for(const[u,v]of hl.lines){const[a,b]=X.at(u),[c,d]=X.at(v);o+=`<path d="M${a} ${b}L${c} ${d}" stroke="#fff" stroke-width="9" stroke-dasharray="14 11"/>`}
     for(const v of hl.dots){const[a,b]=X.at(v);o+=`<circle cx="${a}" cy="${b}" r="46" fill="none" stroke="#fff" stroke-width="6"/>`}}
   if(cur>=0){const[a,b]=X.at(cur);o+=`<circle cx="${a}" cy="${b}" r="48" fill="none" stroke="#ffd34f" stroke-width="6"/>`}
@@ -316,7 +316,7 @@ function show(){
   else{$('board').innerHTML='';say('Checking that there is only one way to connect it.');for(const i of['undo','clear','hint'])$(i).disabled=true}
 }
 
-/* Winning: sparks run along the lines, then buttons in the board's own colors burst out */
+/* Winning: sparks run along the lines, then shapes in the board's own colors burst out */
 let fest=0,timers=[];
 function calm(){fest++;timers.forEach(clearTimeout);timers=[];$('yay').hidden=$('fx').hidden=true;$('frame').classList.remove('party');document.querySelectorAll('.spark').forEach(e=>e.remove())}
 function party(g){
@@ -334,7 +334,7 @@ function party(g){
 function burst(g,me){
   const cv=$('fx'),c=cv.getContext('2d'),w=innerWidth,h=innerHeight,q=Math.min(devicePixelRatio||1,2),f=$('frame').getBoundingClientRect();
   cv.hidden=false;cv.width=w*q;cv.height=h*q;
-  const kinds=g.dye.map(i=>[BTN[i][1],new Path2D(BTN[i][2])]),rnd=(a,b)=>a+Math.random()*(b-a),bits=[];
+  const kinds=g.dye.map(i=>[SHAPE[i][1],new Path2D(SHAPE[i][2])]),rnd=(a,b)=>a+Math.random()*(b-a),bits=[];
   const pop=(x,y,n,v,a0,a1)=>{for(let i=0;i<n;i++){const a=rnd(a0,a1),s=v*rnd(.35,1);bits.push({k:kinds[bits.length%kinds.length],x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,z:rnd(.22,.52),r:rnd(0,6),vr:rnd(-7,7),flip:rnd(0,6),vf:rnd(3,9)})}};
   pop(f.left+f.width/2,f.top+f.height/2,60,h*.95,0,Math.PI*2);
   timers.push(setTimeout(()=>pop(0,h*.8,35,h*1.5,-1.45,-.75),350),setTimeout(()=>pop(w,h*.8,35,h*1.5,-2.4,-1.7),550));
@@ -342,12 +342,12 @@ function burst(g,me){
   const tick=t=>{if(me!==fest)return;const d=Math.min(.04,(t-last)/1000);last=t;
     c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,w,h);
     for(const b of bits){b.vx*=1-1.1*d;b.vy=b.vy*(1-1.1*d)+h*1.15*d;b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d;b.flip+=b.vf*d;if(b.y>h+40)continue;
-      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(b.z*(.25+.75*Math.abs(Math.cos(b.flip))),b.z);c.fillStyle=b.k[0];c.fill(b.k[1]);c.fillStyle='#0c0e12';c.beginPath();c.arc(-8,0,5,0,7);c.arc(8,0,5,0,7);c.fill();c.restore()}
+      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(b.z*(.25+.75*Math.abs(Math.cos(b.flip))),b.z);c.fillStyle=b.k[0];c.fill(b.k[1]);c.scale(.5,.5);c.fillStyle='#ffffff60';c.fill(b.k[1]);c.restore()}
     requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
 }
 
-/* Drawing lines. draw[c] holds one piece from each button; a finished line is all in draw[c][0]. */
+/* Drawing lines. draw[c] holds one piece from each shape; a finished line is all in draw[c][0]. */
 // A piece may not stop halfway through the wormhole
 const tidy=p=>{while(p.length&&X.mate(p.at(-1))>=0&&p.at(-2)!==X.mate(p.at(-1)))p.pop();return p};
 function cutAt(g,c,s,i){ // remove dot i from a line, keeping what hangs on each button
@@ -418,7 +418,7 @@ $('hint').onclick=()=>{
   const bad=[];g.draw.forEach((ps,c)=>ps.forEach((p,s)=>{if(good[c][s]<p.length)bad.push([c,s])}));
   if(bad.length){const lines=[];for(const[c,s]of bad){const p=g.draw[c][s];for(let i=Math.max(1,good[c][s]);i<p.length;i++)if(X.mate(p[i])!==p[i-1])lines.push([p[i-1],p[i]])}
     hl={lines,dots:[]};paint();
-    return say(bad.length>1?'The marked parts of these lines are wrong.':`The marked part of the ${BTN[g.dye[bad[0][0]]][0]} line is wrong.`,'Remove',()=>{const w=copy(g.draw);
+    return say(bad.length>1?'The marked parts of these lines are wrong.':`The marked part of the ${SHAPE[g.dye[bad[0][0]]][0]} line is wrong.`,'Remove',()=>{const w=copy(g.draw);
       for(const[c,s]of bad){const p=g.draw[c][s],n=whole(g,c);let e=0;const r=g.sol[c].slice().reverse(),t=p.slice().reverse();while(n&&t[e]===r[e])e++;
         g.draw[c][s]=tidy(p.slice(0,good[c][s]));if(n)g.draw[c][1]=tidy(t.slice(0,e))}commit(g,w)})}
   const Z=E.expand(g.b),tip=c=>g.mix?.includes(c)?Z.tips[g.mix.indexOf(c)]:g.sol[c].at(-1),real=v=>v>=g.b.n?g.b.j:v;

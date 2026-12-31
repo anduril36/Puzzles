@@ -2,13 +2,13 @@
  "id": "./",
  "name": "Puzzles",
  "short_name": "Puzzles",
- "description": "Logic puzzles made on demand",
+ "description": "Logic, word and fruit games that work offline",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#0e0d11",
- "theme_color": "#4d3566",
+ "theme_color": "#33304d",
  "icons": [
   {
    "src": "icon-192.png",

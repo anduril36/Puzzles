@@ -1,10 +1,11 @@
 # Puzzles
 
-Logic puzzles generated on demand. Installs from the browser and works offline.
+Puzzle games made on demand. Installs from the browser and works offline.
 
-- Star quilt: one star in every row, column and color, and no two stars touch.
-- Loose threads: connect every pair without crossing lines, with wormholes and mixing colors.
-- Button words: make words from seven letters.
-- Thread count: trace five words for the highest score.
+- Star grid: one star in every row, column and color, and no two stars touch.
+- Glow lines: connect every pair without crossing lines, with wormholes and mixing colors.
+- Seven letters: make words that all use the gold letter.
+- Five words: trace five words for the highest score.
+- Melon rise: merge floating fruit all the way to a watermelon.
 
- Word lists: SCOWL (see WORDS-LICENSE.txt) and an-array-of-english-words (MIT).
+Word lists: SCOWL (see WORDS-LICENSE.txt) and an-array-of-english-words (MIT).

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thread count</title>
-<meta name="claude:search" content="A phone word game on a diamond of lettered fabric patches over a dark brown background. The player traces touching patches to spell words and has five words to score as much as possible, with bonuses for long words. New boards come on demand and are rated against the best five words. Similar to Boggle, Wordsmith and other word tracing games.">
+<title>Five words</title>
+<meta name="claude:search" content="A phone word game on a diamond of letter tiles over a dark brown background. The player traces touching tiles to spell words and has five words to score as much as possible, with bonuses for long words. New boards come on demand and are rated against the best five words. Similar to Boggle, Wordsmith and other word tracing games.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#6b4d22">
 <style>
 @font-face{font-family:Grandstander;font-weight:700;src:url(grandstander.woff2)}
@@ -24,7 +24,7 @@ header{display:flex;align-items:baseline;justify-content:space-between}
 h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 #pts{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
 #slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#slots div{height:50px;border-radius:10px;background:#19130b;display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.25;overflow:hidden;border:2px dashed #54452e}
+#slots div{height:50px;border-radius:10px;background:#19130b;display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.25;overflow:hidden;border:2px solid #44371f}
 #slots div.on{border:0;background:#efe6d3;color:var(--ink)}#slots .gold{background:var(--sun)!important}#slots b{display:block;font-size:17px;font-weight:800}#slots span{overflow-wrap:anywhere}
 #bar{position:relative;height:12px;border-radius:6px;background:#19130b;margin:4px 0}
 #fill{height:100%;width:0;border-radius:6px;background:var(--sun);transition:width .4s}
@@ -38,13 +38,13 @@ h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 #wait{height:300px;display:grid;place-content:center;font-weight:800;font-size:18px}#wait[hidden]{display:none}
 .row{display:grid;gap:8px}
 </style>
-<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Thread count</h1><span id="pts">0 points</span></header>
+<header><h1><a class="home" href="./" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg></a>Five words</h1><span id="pts">0 points</span></header>
 <div id="slots" aria-label="Your five words"></div>
 <div id="bar" aria-hidden="true"><div id="fill"></div><i style="left:45%"></i><i style="left:65%"></i><i style="left:90%"></i></div>
 <p id="long"></p>
 <div id="entry" role="status" aria-label="Your word"></div>
 <p id="msg" role="status"></p>
-<svg id="board" role="group" aria-label="Letter patches"></svg><div id="wait">Cutting the patches</div>
+<svg id="board" role="group" aria-label="Letter tiles"></svg><div id="wait">Laying out the tiles</div>
 <div class="row" style="grid-template-columns:52px 52px 1fr 1.6fr"><button id="rl" aria-label="Rotate left"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5M4.6 10A8.2 8.2 0 1 1 4 14"/></svg></button><button id="rr" aria-label="Rotate right"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v5h-5M19.4 10A8.2 8.2 0 1 0 20 14"/></svg></button><button id="hint">Hint</button><button id="add" style="background:var(--sun);color:var(--ink)">Add word</button></div>
 <div class="row"><button id="new" style="background:var(--cream);color:var(--ink);min-height:48px;font-size:18px">New board</button></div>
 <p id="stat" style="margin:0;font-size:14px;text-align:center"></p>
@@ -68,12 +68,12 @@ h1{font:700 32px/1.05 Grandstander,Nunito,sans-serif;margin:0}
 <script id="engine">
 function engine(){
   const rnd=n=>Math.random()*n|0,pick=a=>a[rnd(a.length)];
-  // Points on a patch: common letters are cheap, rare ones pay more
+  // Points on a tile: common letters are cheap, rare ones pay more
   const VAL={};for(const[v,l]of[[2,'etrs'],[5,'ainolcd'],[10,'ughpbm'],[15,'fwyvk'],[25,'jxzq']])for(const c of l)VAL[c]=v;
   const PAIR=['th','st','er','in','re','an','tr','ch','sh','qu','le','or','on','de','ta','ma','pr','ea'],BAG='eeeeeeeaaaaaiiiiioooontttttnnnnrrrrrssssllllddcccuuggppmmhhbbfwyvk';
   const near={};
   const around=N=>near[N]??=Array.from({length:N*N},(_,i)=>{const r=i/N|0,c=i%N,o=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a||b)&&r+a>=0&&r+a<N&&c+b>=0&&c+b<N)o.push((r+a)*N+c+b);return o});
-  // The 4th patch in a word adds 10, the 5th 20, and each one after that 30
+  // The 4th tile in a word adds 10, the 5th 20, and each one after that 30
   const bonus=n=>n<4?0:n===4?10:30*(n-4);
   const score=(t,p)=>p.reduce((a,i)=>a+t[i][1],0)+bonus(p.length);
   // Every word on the board with its best path. L is a sorted word list.
@@ -106,7 +106,7 @@ function engine(){
       if(!best||now.v>best.v)best={...now,t};
       if(now.top>=aim[0]&&now.a.length>=aim[1])break;
     }
-    // two golden patches worth 30, away from each other
+    // two golden tiles worth 30, away from each other
     const t=best.t.map(x=>[x,price(x)]),g=rnd(N*N);let h;do h=rnd(N*N);while(h===g||around(N)[g].includes(h));t[g][1]=t[h][1]=30;
     return{N,t};
   }
@@ -116,8 +116,8 @@ function engine(){
 <script>
 {
 const $=i=>document.getElementById(i),E=engine(),KEY='thread-count-1';
-// Ratings: your total as a share of the five best common words. Silk is the win.
-const TIER=[[0,'Cotton'],[.45,'Linen'],[.65,'Silk'],[.9,'Gold thread']];
+// Ratings: your total as a share of the five best common words. Great is the win.
+const TIER=[[0,'Nice try'],[.45,'Good'],[.65,'Great'],[.9,'Outstanding']];
 let S={game:null,stat:{n:0,silk:0,best:0}},C=null,ALL=null,A=null,path=[],view=null,next=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const esc=t=>t.replace(/[^a-z]/g,''),text=p=>p.map(i=>S.game.t[i][0]).join('');
@@ -128,18 +128,18 @@ function parse(t){C=[];ALL=new Set;for(const l of t.split('\n').slice(1)){const[
 function open(){
   calm();$('sheet').hidden=true;$('wait').hidden=true;const g=S.game,a=E.solve(g.t,g.N,C);A={all:a,top:a.slice(0,5),max:a.slice(0,5).reduce((s,x)=>s+x.s,0)};
   path=[];view=null;tiles();draw();
-  say(over()?ending():g.found.length?`${5-g.found.length} words to go.`:'Trace touching patches to spell a word. You get five, so make them count.');
+  say(over()?ending():g.found.length?`${5-g.found.length} words to go.`:'Trace touching tiles to spell a word. You get five, so make them count.');
   if(!next)setTimeout(()=>{next=E.make(C)},700); // have the next board ready
 }
 function deal(){const b=next||E.make(C);next=null;S.game={...b,rot:0,found:[],hint:null,hints:0,done:0};save();open()}
 
-/* Board: patches sit on a square grid turned on its corner */
+/* Board: tiles sit on a square grid turned on its corner */
 const U=100;
 function spot(i){const g=S.game,N=g.N,m=(N-1)/2;let r=(i/N|0)-m,c=i%N-m;for(let k=0;k<(g.rot%4+4)%4;k++)[r,c]=[c,-r];return[(c-r)*U*.7071,(c+r)*U*.7071]}
 function tiles(){
   const g=S.game,h=g.N*U*.7071+6;$('board').removeAttribute('hidden');$('board').setAttribute('viewBox',`${-h} ${-h} ${2*h} ${2*h}`);
   const f=g.N*U/2+3;
-  $('board').innerHTML=`<rect x="${-f}" y="${-f}" width="${2*f}" height="${2*f}" rx="14" transform="rotate(45)" fill="#19130b"/>`+g.t.map(([t,v],i)=>`<g class="tile" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t)}, ${+v}"><rect x="-43" y="-43" width="86" height="86" rx="11" transform="translate(0 7) rotate(45)" fill="#00000080"/><rect class="edge" x="-43" y="-43" width="86" height="86" rx="11" transform="rotate(45)" fill="#e9dfcc"/><rect class="seam" x="-36" y="-36" width="72" height="72" rx="7" transform="rotate(45)" fill="none" stroke="#1d1710" stroke-opacity=".45" stroke-width="2.2" stroke-dasharray="7 5"/><text y="5" text-anchor="middle" font-family="Grandstander,Nunito,sans-serif" font-weight="700" font-size="${t.length>1?35:42}" fill="#1d1710">${esc(t).toUpperCase()}</text><text y="31" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="21" fill="#1d1710">${+v}</text></g>`).join('')+'<g id="line" pointer-events="none"></g>';
+  $('board').innerHTML=`<rect x="${-f}" y="${-f}" width="${2*f}" height="${2*f}" rx="14" transform="rotate(45)" fill="#19130b"/>`+g.t.map(([t,v],i)=>`<g class="tile" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t)}, ${+v}"><rect x="-43" y="-43" width="86" height="86" rx="11" transform="translate(0 7) rotate(45)" fill="#00000080"/><rect class="edge" x="-43" y="-43" width="86" height="86" rx="11" transform="rotate(45)" fill="#e9dfcc"/><text y="5" text-anchor="middle" font-family="Grandstander,Nunito,sans-serif" font-weight="700" font-size="${t.length>1?35:42}" fill="#1d1710">${esc(t).toUpperCase()}</text><text y="31" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="21" fill="#1d1710">${+v}</text></g>`).join('')+'<g id="line" pointer-events="none"></g>';
   place();
 }
 function place(){document.querySelectorAll('.tile').forEach(e=>{const[x,y]=spot(+e.dataset.i);e.style.transform=`translate(${x}px,${y}px)`})}
@@ -157,7 +157,7 @@ function draw(){
     q.slice(-1).map(([x,y])=>`<rect x="-43" y="-43" width="86" height="86" rx="11" transform="translate(${x} ${y}) rotate(45)" fill="none" stroke="#fff" stroke-width="8"/>`).join('')+
     (view?'':hintAt.map((i,k)=>{const[x,y]=spot(i);return`<g transform="translate(${x} ${y-44})"><circle r="17" fill="#ff5563" stroke="#19130b" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="21" fill="#fff">${k+1}</text></g>`}).join(''));
   $('add').textContent=over()?'Results':'Add word';$('add').disabled=!over()&&!path.length;$('hint').disabled=over();
-  const s=S.stat;$('stat').textContent=s.n?`${s.n} board${s.n>1?'s':''} finished, ${s.silk} at Silk or better, best ${s.best}%`:'Marks on the bar: Linen, Silk and Gold thread';
+  const s=S.stat;$('stat').textContent=s.n?`${s.n} board${s.n>1?'s':''} finished, ${s.silk} at Great or better, best ${s.best}%`:'Marks on the bar: Good, Great and Outstanding';
 }
 function say(t,good,label,fn){$('msg').className=good?'good':'';$('msg').textContent=t;if(label){const b=document.createElement('button');b.id='act';b.textContent=label;b.style.cssText='background:var(--sun);color:var(--ink);margin-left:10px';b.onclick=fn;$('msg').append(b)}}
 const ending=()=>`${TIER[tier(rate())][1]}: ${Math.round(rate()*100)}% of the best five words.`;
@@ -211,10 +211,10 @@ $('add').onclick=add;$('rl').onclick=()=>turn(-1);$('rr').onclick=()=>turn(1);
 function turn(d){if(!S.game)return;S.game.rot+=d;save();$('line').innerHTML='';place();setTimeout(draw,360)}
 $('hint').onclick=()=>{const g=S.game;if(over())return;
   if(!g.hint||g.hint.n>=g.hint.p.length||g.found.some(x=>x.w===g.hint.w)){const x=A.all.find(x=>!g.found.some(y=>y.w===x.w)&&x.w!==g.hint?.w);if(!x)return;g.hint={w:x.w,p:x.p,n:0}}
-  g.hint.n++;g.hints++;save();draw();say(g.hint.n<g.hint.p.length?`A ${E.score(g.t,g.hint.p)} point word with ${g.hint.p.length} patches. Tap Hint for the next patch.`:"That's the whole word.")};
+  g.hint.n++;g.hints++;save();draw();say(g.hint.n<g.hint.p.length?`A ${E.score(g.t,g.hint.p)} point word with ${g.hint.p.length} tiles. Tap Hint for the next tile.`:"That's the whole word.")};
 $('new').onclick=()=>{if(!C||!S.game)return;if(S.game.found.length&&!over())say("You haven't used all five words.",0,'Replace it',deal);else deal()};
 
-/* Celebration: lettered patches burst across the screen */
+/* Celebration: lettered tiles burst across the screen */
 let fest=0,timers=[];
 function calm(){fest++;timers.forEach(clearTimeout);timers=[];$('yay').hidden=$('fx').hidden=true}
 function party([t,sub],size){
@@ -231,12 +231,12 @@ function party([t,sub],size){
   let last=performance.now();
   const tick=n=>{if(me!==fest)return;const d=Math.min(.04,(n-last)/1000);last=n;c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';
     for(const b of bits){b.vx*=1-1.1*d;b.vy=b.vy*(1-1.1*d)+h*1.15*d;b.x+=b.vx*d;b.y+=b.vy*d;b.r+=b.vr*d;b.f+=b.vf*d;if(b.y>h+40)continue;
-      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(.25+.75*Math.abs(Math.cos(b.f)),1);c.fillStyle=b.k;c.fillRect(-b.z,-b.z,2*b.z,2*b.z);c.strokeStyle='#00000060';c.lineWidth=1.4;c.setLineDash([3.5,2.5]);c.strokeRect(-b.z*.78,-b.z*.78,1.56*b.z,1.56*b.z);c.fillStyle='#1d1710';c.font=`700 ${b.z*(b.t.length>1?.85:1.15)}px Grandstander,sans-serif`;c.fillText(b.t,0,1);c.restore()}
+      c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(.25+.75*Math.abs(Math.cos(b.f)),1);c.fillStyle=b.k;c.fillRect(-b.z,-b.z,2*b.z,2*b.z);c.fillStyle='#1d1710';c.font=`700 ${b.z*(b.t.length>1?.85:1.15)}px Grandstander,sans-serif`;c.fillText(b.t,0,1);c.restore()}
     requestAnimationFrame(tick)};requestAnimationFrame(tick);
 }
 
 const start=async d=>{let o=d&&'game'in d?d:null;try{o??=JSON.parse(localStorage.getItem(KEY))}catch{}if(o?.stat)S=o;
-  try{const r=await fetch('thread-count.csv');if(!r.ok)throw 0;parse(await r.text())}catch{$('wait').textContent='The word list did not load. Check your connection and reopen.';return}
+  try{const r=await fetch('five-words.csv');if(!r.ok)throw 0;parse(await r.text())}catch{$('wait').textContent='The word list did not load. Check your connection and reopen.';return}
   S.game?open():deal()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
 }
